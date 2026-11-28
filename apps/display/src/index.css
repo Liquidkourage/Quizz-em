@@ -5424,12 +5424,13 @@
   place-items: center;
   border-radius: 50%;
   border: 3px dashed #fff6dc;
-  transform: translate(-50%, -50%);
+  --felt-lie: 0.82;
+  transform: translate(-50%, -50%) scaleY(var(--felt-lie));
   background: radial-gradient(circle at 50% 42%, #fff1c2 0%, #f6c453 46%, #c4841d 78%, #8d5a12 100%);
   box-shadow:
     0 0 0 4px #5c3a0c,
     inset 0 0 0 8px rgb(255 244 210 / 0.28),
-    0 8px 14px rgb(0 0 0 / 0.45);
+    0 2px 2px rgb(0 0 0 / 0.55);
   color: #1a0e04;
   font-family: 'Bungee', system-ui, sans-serif;
   font-weight: 400;
@@ -5437,6 +5438,11 @@
   line-height: 1;
   letter-spacing: 0;
   animation: felt-bet-glide 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.felt-bet-chip-amount {
+  display: block;
+  transform: scaleY(calc(1 / var(--felt-lie)));
 }
 
 @keyframes felt-bet-glide {

@@ -28,7 +28,7 @@ const RAIL_HALF_H = 262
 /** Painted bumper beyond the cup line, then the letters step out in screen pixels. */
 const RAIL_BUMPER_PX = 58
 /** Card backs sit on the cloth, just inside the rail. */
-const CARD_INWARD = 0.035
+const CARD_INWARD = 0.11
 /** A wager stays on the same ray, just past the cards. */
 const WAGER_INWARD = 0.16
 /** Names sit this fraction of the old air gap outside the bumper. */

@@ -950,7 +950,7 @@ function VenueBroadcastCenterStack({
         >
           <div
             className="flex items-center justify-center"
-            style={{ transform: `scaleY(${PUBLIC_FELT_CARD_LIE})`, transformOrigin: '50% 0%', gap: communityCardGapPx }}
+            style={{ transform: `scaleY(${PUBLIC_FELT_CARD_LIE})`, transformOrigin: '50% 0%', gap: communityCardGapPx, filter: 'drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45))' }}
           >
           {communityDigits.map((digit, i) => (
             <MosaicDigitCard
@@ -1086,6 +1086,7 @@ function VenueMosaicFeltCenterStack({
               transform: `scaleY(${PUBLIC_FELT_CARD_LIE})`,
               transformOrigin: '50% 100%',
               gap: Math.max(2, Math.round(communityCardWidthPx * 0.07)),
+              filter: 'drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45))',
             }}
           >
           {communityDigits.map((digit, i) => (
@@ -1301,6 +1302,7 @@ function MosaicHoleCardPair({
       style={{
         transform: `scaleY(${lie}) rotate(${rotateDeg}deg) scale(${depthScale})`,
         transformOrigin: '50% 100%',
+        filter: 'drop-shadow(0 2px 1px rgba(0, 0, 0, 0.55))',
       }}
       aria-hidden
     >

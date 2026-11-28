@@ -54,7 +54,7 @@ describe('chips just put in the pot', () => {
     expect(betPushFits(boxAround({ x: 8, y: 8 }, 40, 18), felt, [])).toBe(false)
   })
 
-  it('keeps the halfway chip when that spot is open', () => {
+  it('rests on the line from the cards toward the pot', () => {
     const marks = placeBetPushes({
       ringW: 400,
       ringH: 240,
@@ -63,11 +63,14 @@ describe('chips just put in the pot', () => {
       pushes: [{ seat: 0, amount: 40, untilMs: 5 }],
       obstacles: [],
     })
+    const along = 0.36
+    const x = 40 + (200 - 40) * along
+    const y = 200 + (120 - 200) * along
     expect(marks).toEqual([
       expect.objectContaining({
         amount: 40,
-        leftPct: 30,
-        topPct: (160 / 240) * 100,
+        leftPct: (x / 400) * 100,
+        topPct: (y / 240) * 100,
         sizePx: 38,
       }),
     ])
@@ -86,9 +89,41 @@ describe('chips just put in the pot', () => {
         { seat: 0, amount: 40, untilMs: 5 },
         { seat: 1, amount: 20, untilMs: 6 },
       ],
-      obstacles: [{ left: 150, top: 70, width: 100, height: 50 }],
+      obstacles: [{ left: 20, top: 20, width: 30, height: 20 }],
     })
     expect(marks.map((mark) => mark.sizePx)).toEqual([betPushChipPx(240), betPushChipPx(240)])
+  })
+
+  it('keeps simultaneous wagers off the board and off each other', () => {
+    const board = { left: 150, top: 90, width: 100, height: 60 }
+    const marks = placeBetPushes({
+      ringW: 400,
+      ringH: 240,
+      center: { x: 200, y: 120 },
+      seats: [
+        { x: 40, y: 200 },
+        { x: 360, y: 200 },
+      ],
+      pushes: [
+        { seat: 0, amount: 40, untilMs: 5 },
+        { seat: 1, amount: 80, untilMs: 6 },
+      ],
+      obstacles: [board],
+    })
+    expect(marks).toHaveLength(2)
+    const felt = { left: 32, top: 26.4, width: 336, height: 187.2 }
+    const boxes = marks.map((mark) => {
+      const x = (mark.leftPct / 100) * 400
+      const y = (mark.topPct / 100) * 240
+      return boxAround({ x, y }, mark.sizePx, mark.sizePx)
+    })
+    for (const box of boxes) {
+      expect(betPushFits(box, felt, [board, ...boxes.filter((other) => other !== box)])).toBe(true)
+    }
+    const left = (marks[0]!.leftPct / 100) * 400
+    const right = (marks[1]!.leftPct / 100) * 400
+    expect(left).toBeLessThan(200)
+    expect(right).toBeGreaterThan(200)
   })
 
   it('stops in an open patch beside the path when the halfway point is covered', () => {

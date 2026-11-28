@@ -146,14 +146,18 @@ function largestChipPx(
   return lo
 }
 
+/** Just inside the cards, on the way to the pot. */
+const WAGER_ALONG = 0.36
+
 function landingBeats(
   next: { size: number; along: number; offset: number },
   best: { size: number; along: number; offset: number },
 ): boolean {
   if (next.size !== best.size) return next.size > best.size
-  const along = Math.abs(next.along - 0.5) - Math.abs(best.along - 0.5)
-  if (along !== 0) return along < 0
-  return Math.abs(next.offset) < Math.abs(best.offset)
+  const nextOff = Math.abs(next.offset)
+  const bestOff = Math.abs(best.offset)
+  if (nextOff !== bestOff) return nextOff < bestOff
+  return Math.abs(next.along - WAGER_ALONG) < Math.abs(best.along - WAGER_ALONG)
 }
 
 /** Largest chip that still sits on open felt between the player and the pot. */
@@ -171,8 +175,8 @@ function betPushLanding(
   const sideX = -dy / len
   const sideY = dx / len
   let best: { point: Point; size: number; along: number; offset: number } | null = null
-  for (let step = 0; step <= 12; step += 1) {
-    const along = 0.26 + step * 0.04
+  for (let step = 0; step <= 5; step += 1) {
+    const along = 0.2 + step * 0.04
     for (let side = -9; side <= 9; side += 1) {
       const offset = side * 0.04
       const point = {
@@ -185,7 +189,7 @@ function betPushLanding(
       if (best == null || landingBeats(next, best)) best = next
     }
   }
-  return best == null ? null : { point: best.point, size: preferred }
+  return best == null ? null : { point: best.point, size: best.size }
 }
 
 /** Green inside the rail. A label that leaves this box is on the wood or a name. */
@@ -231,7 +235,7 @@ export function FeltBetPushMarks({
             ['--felt-bet-from-top' as string]: `${mark.fromTopPct}%`,
           }}
         >
-          {formatVenueBankroll(mark.amount)}
+          <span className="felt-bet-chip-amount">{formatVenueBankroll(mark.amount)}</span>
         </span>
       ))}
     </>
@@ -291,6 +295,7 @@ export function placeBetPushes(args: {
   if (!(args.ringW > 0) || !(args.ringH > 0)) return []
   const felt = ringGreenBox(args.ringW, args.ringH)
   const ringShort = Math.min(args.ringW, args.ringH)
+  const blocked = args.obstacles.slice()
   const marks: {
     key: string
     amount: number
@@ -307,10 +312,11 @@ export function placeBetPushes(args: {
       seat,
       args.center,
       felt,
-      args.obstacles,
+      blocked,
       betPushChipPx(ringShort),
     )
     if (landing == null) continue
+    blocked.push(boxAround(landing.point, landing.size, landing.size))
     marks.push({
       key: `${push.seat}:${push.untilMs}`,
       amount: push.amount,
@@ -333,9 +339,17 @@ function textBox(center: Point, label: string, fontPx: number): Box | null {
   return boxAround(center, Math.ceil(label.length * fontPx * 0.62), fontPx * 1.15)
 }
 
-function holeBox(point: Point, width: number, height: number, anchor: 'center' | 'bottom'): Box {
-  if (anchor === 'center') return boxAround(point, width, height)
-  return { left: point.x - width / 2, top: point.y - height, width, height }
+function holeBox(point: Point, width: number, height: number, toward: Point): Box {
+  const dx = toward.x - point.x
+  const dy = toward.y - point.y
+  const len = Math.hypot(dx, dy) || 1
+  const ux = dx / len
+  const uy = dy / len
+  const midX = point.x + ux * (height / 2)
+  const midY = point.y + uy * (height / 2)
+  const halfX = Math.abs(ux) * (height / 2) + Math.abs(uy) * (width / 2)
+  const halfY = Math.abs(uy) * (height / 2) + Math.abs(ux) * (width / 2)
+  return { left: midX - halfX, top: midY - halfY, width: halfX * 2, height: halfY * 2 }
 }
 
 export function FeltBetPushLayer({
@@ -395,7 +409,7 @@ export function FeltBetPushLayer({
   const coverStreet = betPushCoversStreet(Math.min(ringW, ringH), boardWidth)
   const pot = coverStreet ? null : textBox({ x: center.x, y: center.y + potShiftY }, potLabel, potFontPx)
   if (pot) obstacles.push(pot)
-  if (!coverStreet && boardWidth > 0 && boardHeight > 0) {
+  if (boardWidth > 0 && boardHeight > 0) {
     obstacles.push(boxAround({ x: center.x, y: center.y + boardShiftY }, boardWidth, boardHeight))
   }
   for (let seat = 0; seat < MOSAIC_SEAT_COUNT; seat += 1) {
@@ -449,7 +463,7 @@ export function FeltBetPushLayer({
     const holePoint = pctPoint(hole.leftPct, hole.topPct, ringW, ringH)
     const width = holeCardW > 0 ? holeCardW * 1.7 : 64 * holeCardScale * 1.7
     const height = holeCardH > 0 ? holeCardH : 96 * holeCardScale
-    obstacles.push(holeBox(holePoint, width, height, mode === 'broadcast' ? 'center' : 'bottom'))
+    obstacles.push(holeBox(holePoint, width, height, center))
   }
   const marks = placeBetPushes({ ringW, ringH, center, seats, pushes, obstacles })
   return <FeltBetPushMarks marks={marks} />

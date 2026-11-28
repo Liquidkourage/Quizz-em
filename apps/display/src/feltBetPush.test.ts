@@ -68,7 +68,7 @@ describe('chips just put in the pot', () => {
         amount: 40,
         leftPct: 30,
         topPct: (160 / 240) * 100,
-        sizePx: 53,
+        sizePx: 38,
       }),
     ])
   })
@@ -161,7 +161,7 @@ describe('chips just put in the pot', () => {
   })
 
   it('grows to the open patch on a four-table felt', () => {
-    expect(betPushChipPx(364)).toBe(80)
+    expect(betPushChipPx(364)).toBe(58)
   })
 
   it('may rest on the street once the felt is about an eight-table size', () => {

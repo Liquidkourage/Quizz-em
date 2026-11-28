@@ -69,12 +69,11 @@ import { FeltBetPushLayer } from './feltBetPush'
 import { PerspectiveFelt } from './publicFeltGraphic'
 import {
   PUBLIC_FELT_CARD_LIE,
-  publicFeltCardLayout,
   publicFeltCardScale,
   publicFeltCenterUV,
   publicFeltLabelPct,
   publicFeltLocate,
-  publicFeltNamePct,
+  publicFeltOccupiedSeats,
   publicFeltSeatPct,
 } from './perspectiveFelt'
 import { FoldingHoleCards } from './foldingHoleCards'
@@ -1832,11 +1831,12 @@ function SeatRingWithLabels({
         broadcastDensity === 'dual'
           ? Math.max(16, Math.round(Math.min(w, h) * 0.06))
           : cupPx * 0.72 + (feltSeatStacks ? 32 : 22)
+      const occupied = publicFeltOccupiedSeats(seatNames, seatPointsOnly)
       return Array.from({ length: VENUE_SEAT_SLOTS }, (_, i) => {
         if (!(seatNames[i]?.trim() ?? '')) return null
         const rimClusterExtra =
           feltSeatStacks && broadcastDensity !== 'dual' ? Math.round(cupPx * 0.26) : 0
-        return publicFeltLabelPct(i, w, h, labelOutwardPx + rimClusterExtra)
+        return publicFeltLabelPct(i, w, h, labelOutwardPx + rimClusterExtra, occupied)
       })
     }
     return computeSeatLabelAnchorsPct({
@@ -1846,7 +1846,7 @@ function SeatRingWithLabels({
       feltSeatStacks,
       seatNames,
     })
-  }, [broadcastDensity, feltSeatStacks, isBroadcast, isMosaic, ringPx.h, ringPx.w, seatNames, size])
+  }, [broadcastDensity, feltSeatStacks, isBroadcast, isMosaic, ringPx.h, ringPx.w, seatNames, seatPointsOnly, size])
 
   const rimW = ringPx.w
   const rimH = ringPx.h
@@ -1906,7 +1906,8 @@ function SeatRingWithLabels({
           broadcastActionKind != null ||
           potFromBroadcast != null)))
   const feltDepth = isMosaic || isBroadcast
-  const feltLocate = feltDepth ? publicFeltLocate() : null
+  const occupiedSeats = publicFeltOccupiedSeats(seatNames, seatPointsOnly)
+  const feltLocate = feltDepth ? publicFeltLocate(occupiedSeats) : null
   const publicCenter = feltDepth ? publicFeltCenterUV() : null
   const feltCenterFrac = publicCenter
     ? { cx: publicCenter.u, cy: publicCenter.v }
@@ -2015,18 +2016,17 @@ function SeatRingWithLabels({
         if (suppressSeatChrome && isBroadcast) return null
 
         const seatFontPx = isMosaic ? mosaicSeatInitialFontPx(rimW, rimH) : 0
-        const mosaicNames = isMosaic
+        const mosaicNames = isMosaic && feltLocate
           ? {
+              ...feltLocate,
               dot: (seat: number, _count: number, w: number, h: number) =>
-                publicFeltNamePct(seat, w, h, seatFontPx),
-              center: feltLocate!.center,
-              hole: (seat: number, _count: number, w: number, h: number) => publicFeltCardLayout(seat, w, h),
+                feltLocate.name(seat, w, h, seatFontPx),
             }
           : null
         const seatRimPt = mosaicNames
           ? mosaicNames.dot(i, seatCountForLayout, rimW, rimH)
           : feltLocate
-            ? publicFeltSeatPct(i, seatCountForLayout, rimW, rimH)
+            ? publicFeltSeatPct(i, seatCountForLayout, rimW, rimH, occupiedSeats)
             : (() => {
                 const pt = stadiumSeatPointPx(
                   i,
@@ -2065,7 +2065,7 @@ function SeatRingWithLabels({
         const chipPosRaw = { leftPct: chipPt.leftPct, topPct: chipPt.topPct }
         const chipPos = broadcastAssets ? broadcastAssets.chip : chipPosRaw
         const holeLayoutRaw = mosaicNames
-          ? publicFeltCardLayout(i, rimW, rimH)
+          ? feltLocate!.hole(i, seatCountForLayout, rimW, rimH)
           : feltLocate
             ? feltLocate.hole(i, seatCountForLayout, rimW, rimH, holeInwardFrac)
             : (() => {
@@ -2308,7 +2308,7 @@ function SeatRingWithLabels({
                     cardWidthPx={isMosaic ? mosaicHoleCardW : (dualHoleCardBox?.widthPx ?? 0)}
                     cardHeightPx={isMosaic ? mosaicHoleCardH : (dualHoleCardBox?.heightPx ?? 0)}
                     overlapPx={isMosaic ? mosaicHoleCardOverlap : (dualHoleCardBox?.overlapPx ?? 0)}
-                    depthScale={publicFeltCardScale(i)}
+                    depthScale={publicFeltCardScale(i, occupiedSeats)}
                     lie={PUBLIC_FELT_CARD_LIE}
                   />
                 ) : (

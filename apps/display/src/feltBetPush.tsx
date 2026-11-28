@@ -40,9 +40,13 @@ export function betPushPoint(seat: Point, pot: Point): Point {
  * A four-table felt has an open patch of about 80px beside the cards.
  * One table stops at 88.
  */
+/** Wagers read smaller than the pot and the player's remaining stack. */
+const WAGER_CHIP_SCALE = 0.72
+
 export function betPushChipPx(ringShort: number): number {
-  if (!(ringShort > 0)) return 48
-  return Math.round(Math.min(88, Math.max(48, ringShort * 0.22)))
+  if (!(ringShort > 0)) return Math.round(48 * WAGER_CHIP_SCALE)
+  const full = Math.min(88, Math.max(48, ringShort * 0.22))
+  return Math.round(full * WAGER_CHIP_SCALE)
 }
 
 /**
@@ -402,7 +406,10 @@ export function FeltBetPushLayer({
       continue
     }
     const cup = (locate?.dot ?? mosaicSeatDotPct)(seat, MOSAIC_SEAT_COUNT, ringW, ringH)
-    const seatPoint = pctPoint(cup.leftPct, cup.topPct, ringW, ringH)
+    const fromCards = locate
+      ? locate.hole(seat, MOSAIC_SEAT_COUNT, ringW, ringH)
+      : cup
+    const seatPoint = pctPoint(fromCards.leftPct, fromCards.topPct, ringW, ringH)
     seats.push(seatPoint)
     obstacles.push(boxAround(seatPoint, nameFont * 2.6, nameFont * 1.25))
     if (showStacks && mode === 'mosaic') {

@@ -210,18 +210,16 @@ export function mosaicSeatInitialShiftXPx(
   fontPx: number,
   locate?: PublicFeltLocate | null,
 ): number {
-  const i = ((Math.floor(seatIndex) % 8) + 8) % 8
-  if ((i !== 2 && i !== 6) || !(ringW > 0) || !(fontPx > 0)) return 0
-  const cup = feltDot(locate)(i, 8, ringW, ringH > 0 ? ringH : ringW)
+  if (!(ringW > 0) || !(fontPx > 0)) return 0
+  const cup = feltDot(locate)(seatIndex, 8, ringW, ringH > 0 ? ringH : ringW)
   const cupX = (cup.leftPct / 100) * ringW
   const half = fontPx * MOSAIC_INITIAL_HALF_EM
   const pad = 2
-  if (i === 6) {
-    const overflow = pad + half - cupX
-    return overflow > 0 ? Math.ceil(overflow) : 0
-  }
-  const overflow = cupX + half + pad - ringW
-  return overflow > 0 ? -Math.ceil(overflow) : 0
+  const overflowLeft = pad + half - cupX
+  if (overflowLeft > 0) return Math.ceil(overflowLeft)
+  const overflowRight = cupX + half + pad - ringW
+  if (overflowRight > 0) return -Math.ceil(overflowRight)
+  return 0
 }
 
 /** Seat initials paint above the hole cards. */

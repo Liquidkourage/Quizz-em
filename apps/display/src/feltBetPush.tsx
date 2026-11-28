@@ -13,6 +13,7 @@ import {
   publicFeltDrawsSeat,
   publicSeatShowsHoleCards,
 } from './mosaicSeatStacks'
+import type { PublicFeltLocate } from './perspectiveFelt'
 import { broadcastFeltAssetAnchors } from './venueMosaicSeatGeometry'
 import { DUAL_BROADCAST_HOLE_INWARD_FRAC } from './venueBroadcastLayout'
 import { formatVenueBankroll } from './venueLeaderboard'
@@ -355,6 +356,7 @@ export function FeltBetPushLayer({
   boardHeight,
   boardShiftY,
   mode,
+  locate = null,
 }: {
   ringW: number
   ringH: number
@@ -377,6 +379,7 @@ export function FeltBetPushLayer({
   boardHeight: number
   boardShiftY: number
   mode: 'mosaic' | 'broadcast' | 'dual'
+  locate?: PublicFeltLocate | null
 }) {
   const pushes = useFeltBetPushes(invested)
   if (pushes.length === 0 || !(ringW > 0) || !(ringH > 0)) return null
@@ -398,12 +401,12 @@ export function FeltBetPushLayer({
       seats.push(null)
       continue
     }
-    const cup = mosaicSeatDotPct(seat, MOSAIC_SEAT_COUNT, ringW, ringH)
+    const cup = (locate?.dot ?? mosaicSeatDotPct)(seat, MOSAIC_SEAT_COUNT, ringW, ringH)
     const seatPoint = pctPoint(cup.leftPct, cup.topPct, ringW, ringH)
     seats.push(seatPoint)
     obstacles.push(boxAround(seatPoint, nameFont * 2.6, nameFont * 1.25))
     if (showStacks && mode === 'mosaic') {
-      const stack = mosaicSeatStackPlacement(seat, ringW, ringH)
+      const stack = mosaicSeatStackPlacement(seat, ringW, ringH, locate)
       const stackPoint = pctPoint(stack.leftPct, stack.topPct, ringW, ringH)
       const width = stackFont * 4.2
       const height = stackFont * 1.25
@@ -416,7 +419,7 @@ export function FeltBetPushLayer({
       })
     }
     if (showStacks && mode !== 'mosaic') {
-      const chip = broadcastFeltAssetAnchors(seat, ringW, ringH, 28, mode === 'dual' ? 'dual' : 'solo').chip
+      const chip = broadcastFeltAssetAnchors(seat, ringW, ringH, 28, mode === 'dual' ? 'dual' : 'solo', locate).chip
       obstacles.push(boxAround(pctPoint(chip.leftPct, chip.topPct, ringW, ringH), 56, 36))
     }
     const holes = publicSeatShowsHoleCards(
@@ -428,14 +431,14 @@ export function FeltBetPushLayer({
     if (!holes) continue
     const inward =
       mode === 'mosaic'
-        ? mosaicHoleClearOfInitialsFrac(seat, ringW, ringH)
+        ? mosaicHoleClearOfInitialsFrac(seat, ringW, ringH, locate)
         : mode === 'dual'
           ? DUAL_BROADCAST_HOLE_INWARD_FRAC
           : mosaicSeatHoleInwardFrac(seat)
     const hole =
       mode === 'broadcast'
-        ? broadcastFeltAssetAnchors(seat, ringW, ringH, 28, 'solo').hole
-        : mosaicSeatHoleLayout(seat, MOSAIC_SEAT_COUNT, ringW, ringH, inward)
+        ? broadcastFeltAssetAnchors(seat, ringW, ringH, 28, 'solo', locate).hole
+        : (locate?.hole ?? mosaicSeatHoleLayout)(seat, MOSAIC_SEAT_COUNT, ringW, ringH, inward)
     const holePoint = pctPoint(hole.leftPct, hole.topPct, ringW, ringH)
     const width = holeCardW > 0 ? holeCardW * 1.7 : 64 * holeCardScale * 1.7
     const height = holeCardH > 0 ? holeCardH : 96 * holeCardScale

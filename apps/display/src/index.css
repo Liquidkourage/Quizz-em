@@ -5471,30 +5471,6 @@
   }
 }
 
-/** Public felts: a short tip so the near rail is closer than the far rail. */
-.vfd-felt-depth {
-  --felt-tilt: 27deg;
-  perspective: 880px;
-  perspective-origin: 50% 36%;
-}
-
-.vfd-felt-depth > .vfd-felt-plane {
-  transform: rotateX(var(--felt-tilt));
-  transform-origin: 50% 72%;
-  transform-style: preserve-3d;
-}
-
-.vfd-felt-plane .vfd-mosaic-seat-face,
-.vfd-felt-plane .vfd-mosaic-seat-stack,
-.vfd-felt-plane .vfd-felt-upright {
-  rotate: x calc(var(--felt-tilt) * -1);
-}
-
-.vfd-felt-plane .vfd-mosaic-seat-face,
-.vfd-felt-plane .vfd-mosaic-seat-stack {
-  translate: 0 8px;
-}
-
 /** Blinds increase: one 3.5s broadcast beat. Anticipation, escalation, impact, then a held settle. */
 .blind-announce {
   position: fixed;

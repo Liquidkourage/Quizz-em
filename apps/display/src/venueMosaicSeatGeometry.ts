@@ -32,6 +32,7 @@ import {
   mosaicSeatHoleLayout,
   mosaicSeatIndex,
 } from '@qhe/ui'
+import type { PublicFeltLocate } from './perspectiveFelt'
 import { broadcastFeltScale } from './venueBroadcastLayout'
 
 export type MosaicSeatStackLayout = {
@@ -242,14 +243,18 @@ export function broadcastFeltAssetAnchors(
   h: number,
   markerSizePx: number,
   density: BroadcastDensity = 'solo',
+  locate?: PublicFeltLocate | null,
 ): {
   hole: { leftPct: number; topPct: number; rotateDeg: number }
   chip: { leftPct: number; topPct: number }
   blind: { leftPct: number; topPct: number }
 } {
-  const holeLayout = mosaicSeatHoleLayout(seatIndex, MOSAIC_SEAT_COUNT, w, h)
-  const cup = mosaicSeatDotPct(seatIndex, MOSAIC_SEAT_COUNT, w, h)
-  const center = mosaicFeltCenterPct(w, h)
+  const dot = locate?.dot ?? mosaicSeatDotPct
+  const centerAt = locate?.center ?? mosaicFeltCenterPct
+  const holeAt = locate?.hole ?? mosaicSeatHoleLayout
+  const holeLayout = holeAt(seatIndex, MOSAIC_SEAT_COUNT, w, h)
+  const cup = dot(seatIndex, MOSAIC_SEAT_COUNT, w, h)
+  const center = centerAt(w, h)
   if (!(w > 0 && h > 0)) {
     return {
       hole: { ...cup, rotateDeg: holeLayout.rotateDeg },
@@ -266,7 +271,7 @@ export function broadcastFeltAssetAnchors(
   const inward = Math.hypot(ix, iy) || 1
   ix /= inward
   iy /= inward
-  const next = mosaicSeatDotPct((Math.floor(seatIndex) + 1) % MOSAIC_SEAT_COUNT, MOSAIC_SEAT_COUNT, w, h)
+  const next = dot((Math.floor(seatIndex) + 1) % MOSAIC_SEAT_COUNT, MOSAIC_SEAT_COUNT, w, h)
   const towardNextX = (next.leftPct / 100) * w - cupX
   const towardNextY = (next.topPct / 100) * h - cupY
   let tx = -iy

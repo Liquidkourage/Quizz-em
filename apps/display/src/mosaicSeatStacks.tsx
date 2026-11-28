@@ -6,6 +6,7 @@ import {
   type StadiumMosaicDensity,
 } from '@qhe/ui'
 import { formatVenueBankroll, formatVenueBankrollDigits } from './venueLeaderboard'
+import type { PublicFeltLocate } from './perspectiveFelt'
 import {
   mosaicSeatDotPct,
   mosaicSeatHoleInwardFrac,
@@ -194,15 +195,24 @@ const MOSAIC_INITIAL_HALF_EM = 0.78
  * Side chairs sit on the card edge. Shift their initials toward the felt
  * just enough that the letters stay inside the card.
  */
+function feltDot(locate?: PublicFeltLocate | null) {
+  return locate?.dot ?? mosaicSeatDotPct
+}
+
+function feltCenter(locate?: PublicFeltLocate | null) {
+  return locate?.center ?? venueMosaicFeltCenterPct
+}
+
 export function mosaicSeatInitialShiftXPx(
   seatIndex: number,
   ringW: number,
   ringH: number,
   fontPx: number,
+  locate?: PublicFeltLocate | null,
 ): number {
   const i = ((Math.floor(seatIndex) % 8) + 8) % 8
   if ((i !== 2 && i !== 6) || !(ringW > 0) || !(fontPx > 0)) return 0
-  const cup = mosaicSeatDotPct(i, 8, ringW, ringH > 0 ? ringH : ringW)
+  const cup = feltDot(locate)(i, 8, ringW, ringH > 0 ? ringH : ringW)
   const cupX = (cup.leftPct / 100) * ringW
   const half = fontPx * MOSAIC_INITIAL_HALF_EM
   const pad = 2
@@ -226,12 +236,17 @@ const MOSAIC_HOLE_CLEAR_FRAC_CAP = 0.38
  * Hole-card inset that starts the pair far enough inward to stay readable
  * under the initials. The letters paint on top of the cards.
  */
-export function mosaicHoleClearOfInitialsFrac(seatIndex: number, ringW: number, ringH: number): number {
+export function mosaicHoleClearOfInitialsFrac(
+  seatIndex: number,
+  ringW: number,
+  ringH: number,
+  locate?: PublicFeltLocate | null,
+): number {
   const base = mosaicSeatHoleInwardFrac(seatIndex)
   if (!(ringW > 0) || !(ringH > 0)) return base
   const font = mosaicSeatInitialFontPx(ringW)
-  const cup = mosaicSeatDotPct(seatIndex, 8, ringW, ringH)
-  const center = venueMosaicFeltCenterPct(ringW, ringH)
+  const cup = feltDot(locate)(seatIndex, 8, ringW, ringH)
+  const center = feltCenter(locate)(ringW, ringH)
   const cupX = (cup.leftPct / 100) * ringW
   const cupY = (cup.topPct / 100) * ringH
   const dx = (center.leftPct / 100) * ringW - cupX
@@ -240,7 +255,7 @@ export function mosaicHoleClearOfInitialsFrac(seatIndex: number, ringW: number, 
   if (!(dist > 0)) return base
   const ux = dx / dist
   const uy = dy / dist
-  const shiftX = mosaicSeatInitialShiftXPx(seatIndex, ringW, ringH, font)
+  const shiftX = mosaicSeatInitialShiftXPx(seatIndex, ringW, ringH, font, locate)
   const inwardMost = shiftX * ux + Math.abs(ux) * font * MOSAIC_INITIAL_HALF_EM + Math.abs(uy) * font * 0.52
   const needed = (inwardMost + 16) / dist
   return Math.min(MOSAIC_HOLE_CLEAR_FRAC_CAP, Math.max(base, needed))
@@ -436,14 +451,19 @@ export function mosaicSeatStackGapPx(fontPx: number, feltHeightPx: number): numb
 }
 
 /** Amount centered on the initials: just above a top-rail seat, just under every other seat. */
-export function mosaicSeatStackPlacement(seatIndex: number, w: number, h: number): MosaicSeatStackLayout {
-  const cup = mosaicSeatDotPct(seatIndex, 8, w, h)
+export function mosaicSeatStackPlacement(
+  seatIndex: number,
+  w: number,
+  h: number,
+  locate?: PublicFeltLocate | null,
+): MosaicSeatStackLayout {
+  const cup = feltDot(locate)(seatIndex, 8, w, h)
   if (!(w > 0 && h > 0)) return { ...cup, transform: 'translate(-50%, 0)' }
   const font = mosaicSeatInitialFontPx(w, h)
-  const shift = mosaicSeatInitialShiftXPx(seatIndex, w, h, font)
+  const shift = mosaicSeatInitialShiftXPx(seatIndex, w, h, font, locate)
   const x = (cup.leftPct / 100) * w + shift
   const cupY = (cup.topPct / 100) * h
-  const centerY = (venueMosaicFeltCenterPct(w, h).topPct / 100) * h
+  const centerY = (feltCenter(locate)(w, h).topPct / 100) * h
   const above = cupY < centerY
   const gap = mosaicSeatStackGapPx(font, h)
   const y = cupY + (above ? -gap : gap)

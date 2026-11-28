@@ -41,9 +41,6 @@ import {
   type MosaicPlaqueMetrics,
 } from './mosaicTileLayout'
 import {
-  mosaicSeatDotPct,
-  mosaicSeatHoleLayout,
-  mosaicSeatLabelPct,
   mosaicSeatChipInwardFrac,
   mosaicSeatHoleInwardFrac,
   broadcastBlindMarkerPct,
@@ -69,6 +66,15 @@ import {
 import type { DisplayVenueTileSnapshot, DisplayVenueWallSnapshot, SeatBettingAction } from '@qhe/net'
 
 import { FeltBetPushLayer } from './feltBetPush'
+import { PerspectiveFelt } from './publicFeltGraphic'
+import {
+  PUBLIC_FELT_CARD_LIE,
+  publicFeltCardScale,
+  publicFeltCenterUV,
+  publicFeltLabelPct,
+  publicFeltLocate,
+  publicFeltSeatPct,
+} from './perspectiveFelt'
 import { FoldingHoleCards } from './foldingHoleCards'
 import seatChipStackImg from './assets/seat-chip-stack.png'
 import {
@@ -863,6 +869,8 @@ function VenueBroadcastCenterStack({
   rimW,
   density = 'solo',
   sides,
+  centerU,
+  centerV,
 }: {
   pot: number
   potMuted: 'dim' | 'faint' | 'live'
@@ -879,11 +887,13 @@ function VenueBroadcastCenterStack({
   rimW: number
   density?: 'solo' | 'dual'
   sides: readonly LiveSidePot[] | undefined
+  centerU?: number
+  centerV?: number
 }) {
   const feltBounds = venueFeltBoundsFrac()
   const centerTypo = broadcastCenterTypographyPx(rimW, density)
-  const centerCxPct = feltBounds.cx * 100
-  const centerCyPct = feltBounds.cy * 100
+  const centerCxPct = (centerU ?? feltBounds.cx) * 100
+  const centerCyPct = (centerV ?? feltBounds.cy) * 100
   const hasCommunityBoard = communityDigits.length > 0
   const boardHalfPx = hasCommunityBoard ? Math.round(communityCardHeightPx / 2) : 0
   const centerAnchorStyle = {
@@ -937,6 +947,10 @@ function VenueBroadcastCenterStack({
             gap: communityCardGapPx,
           }}
         >
+          <div
+            className="flex items-center justify-center"
+            style={{ transform: `scaleY(${PUBLIC_FELT_CARD_LIE})`, transformOrigin: '50% 0%', gap: communityCardGapPx }}
+          >
           {communityDigits.map((digit, i) => (
             <MosaicDigitCard
               key={`${i}-${digit}`}
@@ -945,6 +959,7 @@ function VenueBroadcastCenterStack({
               heightPx={communityCardHeightPx}
             />
           ))}
+          </div>
         </div>
       ) : null}
       <div className="vfd-broadcast-pot-stack" style={potStackStyle}>
@@ -1025,6 +1040,8 @@ function VenueMosaicFeltCenterStack({
   boardLiftPx = 0,
   potDropPx = 0,
   prefersReducedMotion,
+  centerU,
+  centerV,
 }: {
   communityDigits: number[]
   communityCardWidthPx: number
@@ -1036,14 +1053,16 @@ function VenueMosaicFeltCenterStack({
   boardLiftPx?: number
   potDropPx?: number
   prefersReducedMotion: boolean
+  centerU?: number
+  centerV?: number
 }) {
   const feltBounds = venueFeltBoundsFrac()
   const showPot = pot != null && potClass != null
   if (communityDigits.length === 0 && !showPot) return null
   const center = {
     position: 'absolute' as const,
-    left: `${feltBounds.cx * 100}%`,
-    top: `${feltBounds.cy * 100}%`,
+    left: `${(centerU ?? feltBounds.cx) * 100}%`,
+    top: `${(centerV ?? feltBounds.cy) * 100}%`,
     maxWidth: '92%',
   }
   return (
@@ -1060,6 +1079,14 @@ function VenueMosaicFeltCenterStack({
             gap: Math.max(2, Math.round(communityCardWidthPx * 0.07)),
           }}
         >
+          <div
+            className="flex items-center justify-center"
+            style={{
+              transform: `scaleY(${PUBLIC_FELT_CARD_LIE})`,
+              transformOrigin: '50% 100%',
+              gap: Math.max(2, Math.round(communityCardWidthPx * 0.07)),
+            }}
+          >
           {communityDigits.map((digit, i) => (
             <MosaicDigitCard
               key={`${i}-${digit}`}
@@ -1068,6 +1095,7 @@ function VenueMosaicFeltCenterStack({
               heightPx={communityCardHeightPx}
             />
           ))}
+          </div>
         </div>
       ) : null}
       {showPot ? (
@@ -1079,7 +1107,7 @@ function VenueMosaicFeltCenterStack({
             amount={pot}
             prefersReducedMotion={prefersReducedMotion}
             potMuted={potMuted}
-            className={`vfd-felt-upright block max-w-full text-center leading-none ${potClass}`}
+            className={`block max-w-full text-center leading-none ${potClass}`}
             style={
               potFontCapPx != null
                 ? { fontSize: `${potFontCapPx}px` }
@@ -1240,11 +1268,15 @@ function MosaicHoleCardPair({
   cardWidthPx,
   cardHeightPx,
   overlapPx,
+  depthScale = 1,
+  lie = 1,
 }: {
   rotateDeg: number
   cardWidthPx: number
   cardHeightPx: number
   overlapPx: number
+  depthScale?: number
+  lie?: number
 }) {
   const fan = MOSAIC_HOLE_CARD_FAN_DEG
   const cardShell = (fanDeg: number, overlap = 0) => (
@@ -1266,7 +1298,7 @@ function MosaicHoleCardPair({
     <div
       className="pointer-events-none flex items-end justify-center"
       style={{
-        transform: `rotate(${rotateDeg}deg)`,
+        transform: `rotate(${rotateDeg}deg) scale(${depthScale}) scaleY(${lie})`,
         transformOrigin: '50% 100%',
       }}
       aria-hidden
@@ -1802,7 +1834,7 @@ function SeatRingWithLabels({
         if (!(seatNames[i]?.trim() ?? '')) return null
         const rimClusterExtra =
           feltSeatStacks && broadcastDensity !== 'dual' ? Math.round(cupPx * 0.26) : 0
-        return mosaicSeatLabelPct(i, w, h, labelOutwardPx + rimClusterExtra)
+        return publicFeltLabelPct(i, w, h, labelOutwardPx + rimClusterExtra)
       })
     }
     return computeSeatLabelAnchorsPct({
@@ -1871,7 +1903,12 @@ function SeatRingWithLabels({
         (communityDigits.length > 0 ||
           broadcastActionKind != null ||
           potFromBroadcast != null)))
-  const feltCenterFrac = venueFeltBoundsFrac()
+  const feltDepth = isMosaic || isBroadcast
+  const feltLocate = feltDepth ? publicFeltLocate() : null
+  const publicCenter = feltDepth ? publicFeltCenterUV() : null
+  const feltCenterFrac = publicCenter
+    ? { cx: publicCenter.u, cy: publicCenter.v }
+    : venueFeltBoundsFrac()
   const betBoardCount = communityDigits.length
   const betBoardW = isMosaic ? mosaicCommunityCardW : broadcastCommunityCardW
   const betBoardH = isMosaic ? mosaicCommunityCardH : broadcastCommunityCardH
@@ -1901,22 +1938,27 @@ function SeatRingWithLabels({
   )
   const mosaicStackFontPx = mosaicSeatStackFontPx(rimW, mosaicStackSeats, rimH)
 
-  const feltDepth = isMosaic || isBroadcast
   return (
     <div
       ref={ringElRef}
       className={`${isMosaic ? '@container' : ''} relative ${
         isDualBroadcast ? 'venue-broadcast-dual-frame overflow-hidden' : 'overflow-visible'
-      } ${feltDepth ? 'vfd-felt-depth' : ''} ${wrap}`}
+      } ${wrap}`}
       style={ringWrapStyle}
     >
-      <div className={`${isDualBroadcast ? 'venue-broadcast-dual-stage' : 'absolute inset-0'} ${feltDepth ? 'vfd-felt-plane' : ''}`}>
+      <div className={isDualBroadcast ? 'venue-broadcast-dual-stage' : 'absolute inset-0'}>
       <div className="absolute inset-0" aria-hidden>
-        <PokerTableGraphic
-          className={`h-full w-full drop-shadow-md ${
-            isMosaic && betsInPaused ? 'brightness-[0.72] saturate-[0.45]' : ''
-          }`}
-        />
+        {feltDepth ? (
+          <PerspectiveFelt
+            className={`h-full w-full ${isMosaic && betsInPaused ? 'brightness-[0.72] saturate-[0.45]' : ''}`}
+          />
+        ) : (
+          <PokerTableGraphic
+            className={`h-full w-full drop-shadow-md ${
+              isMosaic && betsInPaused ? 'brightness-[0.72] saturate-[0.45]' : ''
+            }`}
+          />
+        )}
       </div>
       {isMosaic && betsInPaused ? (
         <div
@@ -1942,6 +1984,8 @@ function SeatRingWithLabels({
             rimW={rimW}
             density={isDualBroadcast ? 'dual' : 'solo'}
             sides={isDualBroadcast ? sideLayers : undefined}
+            centerU={publicCenter?.u}
+            centerV={publicCenter?.v}
           />
         ) : (
           <VenueMosaicFeltCenterStack
@@ -1955,6 +1999,8 @@ function SeatRingWithLabels({
             boardLiftPx={mosaicCommunityBoard?.liftPx ?? 0}
             potDropPx={communityDigits.length > 0 ? (mosaicCommunityBoard?.potDropPx ?? 0) : 0}
             prefersReducedMotion={prefersReducedMotion}
+            centerU={publicCenter?.u}
+            centerV={publicCenter?.v}
           />
         )
       ) : null}
@@ -1967,8 +2013,8 @@ function SeatRingWithLabels({
         if (suppressSeatChrome && isBroadcast) return null
 
         const seatRimPt =
-          isMosaic || isBroadcast
-            ? mosaicSeatDotPct(i, seatCountForLayout, rimW, rimH)
+          feltLocate
+            ? publicFeltSeatPct(i, seatCountForLayout, rimW, rimH)
             : (() => {
                 const pt = stadiumSeatPointPx(
                   i,
@@ -1981,7 +2027,7 @@ function SeatRingWithLabels({
               })()
         const chipInwardFrac = mosaicSeatChipInwardFrac(i)
         const holeInwardFrac = isMosaic
-          ? mosaicHoleClearOfInitialsFrac(i, rimW, rimH)
+          ? mosaicHoleClearOfInitialsFrac(i, rimW, rimH, feltLocate)
           : isDualBroadcast
             ? DUAL_BROADCAST_HOLE_INWARD_FRAC
             : mosaicSeatHoleInwardFrac(i)
@@ -1997,29 +2043,18 @@ function SeatRingWithLabels({
                 rimH,
                 broadcastMarkerPx,
                 isDualBroadcast ? 'dual' : 'solo',
+                feltLocate,
               )
             : null
         const chipPt =
-          isMosaic || isBroadcast
-            ? mosaicSeatHoleLayout(
-                i,
-                seatCountForLayout,
-                rimW,
-                rimH,
-                chipInwardFrac
-              )
+          feltLocate
+            ? feltLocate.hole(i, seatCountForLayout, rimW, rimH, chipInwardFrac)
             : stadiumSeatPointPx(i, seatCountForLayout, rimW, rimH, chipInnerScale)
         const chipPosRaw = { leftPct: chipPt.leftPct, topPct: chipPt.topPct }
         const chipPos = broadcastAssets ? broadcastAssets.chip : chipPosRaw
         const holeLayoutRaw =
-          isMosaic || isBroadcast
-            ? mosaicSeatHoleLayout(
-                i,
-                seatCountForLayout,
-                rimW,
-                rimH,
-                holeInwardFrac
-              )
+          feltLocate
+            ? feltLocate.hole(i, seatCountForLayout, rimW, rimH, holeInwardFrac)
             : (() => {
                 const pt = stadiumSeatPointPx(
                   i,
@@ -2108,7 +2143,7 @@ function SeatRingWithLabels({
           (size === 'lg' ? 44 : 36) + (feltSeatStacks && size === 'lg' ? 10 : 0)
         const mosaicStack =
           isMosaic && showMosaicSeatStacks && filled && !isBusted
-            ? mosaicSeatStackPlacement(i, rimW, rimH)
+            ? mosaicSeatStackPlacement(i, rimW, rimH, feltLocate)
             : null
         const actingSoftPulse =
           'pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/12 motion-reduce:hidden motion-safe:animate-pulse'
@@ -2174,7 +2209,7 @@ function SeatRingWithLabels({
                 labelFree={isMosaic}
                 labelShiftXPx={
                   isMosaic
-                    ? mosaicSeatInitialShiftXPx(i, rimW, rimH, mosaicSeatInitialFontPx(rimW, rimH))
+                    ? mosaicSeatInitialShiftXPx(i, rimW, rimH, mosaicSeatInitialFontPx(rimW, rimH), feltLocate)
                     : undefined
                 }
                 state={
@@ -2236,7 +2271,7 @@ function SeatRingWithLabels({
                   left: `${seatRimPt.leftPct}%`,
                   top: `${seatRimPt.topPct}%`,
                   fontSize: mosaicSeatInitialFontPx(rimW, rimH),
-                  transform: `translate(calc(-50% + ${mosaicSeatInitialShiftXPx(i, rimW, rimH, mosaicSeatInitialFontPx(rimW, rimH))}px), -50%)`,
+                  transform: `translate(calc(-50% + ${mosaicSeatInitialShiftXPx(i, rimW, rimH, mosaicSeatInitialFontPx(rimW, rimH), feltLocate)}px), -50%)`,
                 }}
               />
             ) : null}
@@ -2260,6 +2295,8 @@ function SeatRingWithLabels({
                     cardWidthPx={isMosaic ? mosaicHoleCardW : (dualHoleCardBox?.widthPx ?? 0)}
                     cardHeightPx={isMosaic ? mosaicHoleCardH : (dualHoleCardBox?.heightPx ?? 0)}
                     overlapPx={isMosaic ? mosaicHoleCardOverlap : (dualHoleCardBox?.overlapPx ?? 0)}
+                    depthScale={publicFeltCardScale(i)}
+                    lie={PUBLIC_FELT_CARD_LIE}
                   />
                 ) : (
                   <FeltHoleCardPair
@@ -2529,6 +2566,7 @@ function SeatRingWithLabels({
           boardHeight={betBoardCount > 0 ? betBoardH : 0}
           boardShiftY={betBoardShiftY}
           mode={isMosaic ? 'mosaic' : isDualBroadcast ? 'dual' : 'broadcast'}
+          locate={feltLocate}
         />
       ) : null}
       {feltOverlay}

@@ -1,3 +1,4 @@
+import { mosaicStadiumCupUV } from '@qhe/ui'
 import { describe, expect, it } from 'vitest'
 import {
   PUBLIC_FELT_ELEVATION_DEG,
@@ -5,6 +6,7 @@ import {
   publicFeltCenterUV,
   publicFeltCupUV,
   publicFeltMetrics,
+  publicFeltProjectUV,
 } from './perspectiveFelt'
 
 describe('public felt perspective', () => {
@@ -30,7 +32,10 @@ describe('public felt perspective', () => {
     expect(publicFeltCupUV(1).u).toBeCloseTo(1 - publicFeltCupUV(7).u, 2)
     expect(publicFeltCupUV(3).u).toBeCloseTo(1 - publicFeltCupUV(5).u, 2)
     expect(metrics.nearWidth).toBeGreaterThan(metrics.farWidth * 1.12)
-    expect(metrics.nearApron).toBeGreaterThan(metrics.farLip * 2.2)
+    const artwork = mosaicStadiumCupUV(0)
+    const projected = publicFeltProjectUV(artwork.u, artwork.v)
+    expect(publicFeltCupUV(0).u).toBeCloseTo(projected.u, 4)
+    expect(publicFeltCupUV(0).v).toBeCloseTo(projected.v, 4)
     for (let seat = 0; seat < 8; seat++) {
       const cup = publicFeltCupUV(seat)
       expect(cup.u).toBeGreaterThan(0.02)

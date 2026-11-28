@@ -348,15 +348,14 @@ export function publicFeltNamePct(
   const side = Math.abs(dx / len)
   const vertical = Math.abs(dy / len)
   const diag = Math.min(side, vertical) * 2
-  const bumper = RAIL_BUMPER_PX * (1 - 0.14 * diag)
-  const rim = projectArtwork(outwardOf(rail, bumper))
+  const rim = projectArtwork(outwardOf(rail, RAIL_BUMPER_PX))
   const atRim = anchorPct(rim.u, rim.v, w, h)
   if (!(w > 0 && h > 0)) return atRim
   const font = Math.max(0, fontPx)
   const letters = font * 0.72 + 4
   const air = Math.max(0, font * 0.62 + 8 - letters) * NAME_GAP_SCALE
-  const hug = 1 - 0.34 * diag
-  return keepInsidePanel(stepOutward(atRim, w, h, Math.max(6, (letters + air) * hug)), w, h, font)
+  const curve = font * 0.48 * diag
+  return keepInsidePanel(stepOutward(atRim, w, h, letters + air + curve), w, h, font)
 }
 
 /** Sixteen pixels at a three-table card on a 1920-wide screen, smaller on a smaller card. */

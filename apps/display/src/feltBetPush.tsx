@@ -43,9 +43,10 @@ export function betPushPoint(seat: Point, pot: Point): Point {
 /** Wagers read smaller than the pot and the player's remaining stack. */
 const WAGER_CHIP_SCALE = 0.72
 
-export function betPushChipPx(ringShort: number): number {
+export function betPushChipPx(ringShort: number, tableCount = 3): number {
   if (!(ringShort > 0)) return Math.round(48 * WAGER_CHIP_SCALE)
-  const full = Math.min(88, Math.max(48, ringShort * 0.22))
+  const cap = tableCount <= 2 ? 110 : 88
+  const full = Math.min(cap, Math.max(48, ringShort * 0.22))
   return Math.round(full * WAGER_CHIP_SCALE)
 }
 
@@ -175,7 +176,7 @@ function betPushLanding(
   const sideX = -dy / len
   const sideY = dx / len
   let best: { point: Point; size: number; along: number; offset: number } | null = null
-  for (let step = 0; step <= 5; step += 1) {
+  for (let step = 0; step <= 12; step += 1) {
     const along = 0.2 + step * 0.04
     for (let side = -9; side <= 9; side += 1) {
       const offset = side * 0.04
@@ -283,6 +284,7 @@ export function placeBetPushes(args: {
   seats: readonly (Point | null)[]
   pushes: readonly BetPush[]
   obstacles: readonly Box[]
+  tableCount?: number
 }): {
   key: string
   amount: number
@@ -313,7 +315,7 @@ export function placeBetPushes(args: {
       args.center,
       felt,
       blocked,
-      betPushChipPx(ringShort),
+      betPushChipPx(ringShort, args.tableCount),
     )
     if (landing == null) continue
     blocked.push(boxAround(landing.point, landing.size, landing.size))
@@ -375,6 +377,7 @@ export function FeltBetPushLayer({
   boardShiftY,
   mode,
   locate = null,
+  tableCount = 3,
 }: {
   ringW: number
   ringH: number
@@ -398,6 +401,7 @@ export function FeltBetPushLayer({
   boardShiftY: number
   mode: 'mosaic' | 'broadcast' | 'dual'
   locate?: PublicFeltLocate | null
+  tableCount?: number
 }) {
   const pushes = useFeltBetPushes(invested)
   if (pushes.length === 0 || !(ringW > 0) || !(ringH > 0)) return null
@@ -406,8 +410,7 @@ export function FeltBetPushLayer({
   const nameFont = mode === 'mosaic' ? mosaicSeatInitialFontPx(ringW, ringH) : Math.max(18, Math.round(ringH * 0.045))
   const seats: (Point | null)[] = []
   const obstacles: Box[] = []
-  const coverStreet = betPushCoversStreet(Math.min(ringW, ringH), boardWidth)
-  const pot = coverStreet ? null : textBox({ x: center.x, y: center.y + potShiftY }, potLabel, potFontPx)
+  const pot = textBox({ x: center.x, y: center.y + potShiftY }, potLabel, potFontPx)
   if (pot) obstacles.push(pot)
   if (boardWidth > 0 && boardHeight > 0) {
     obstacles.push(boxAround({ x: center.x, y: center.y + boardShiftY }, boardWidth, boardHeight))
@@ -465,7 +468,15 @@ export function FeltBetPushLayer({
     const height = holeCardH > 0 ? holeCardH : 96 * holeCardScale
     obstacles.push(holeBox(holePoint, width, height, center))
   }
-  const marks = placeBetPushes({ ringW, ringH, center, seats, pushes, obstacles })
+  const marks = placeBetPushes({
+    ringW,
+    ringH,
+    center,
+    seats,
+    pushes,
+    obstacles,
+    tableCount,
+  })
   return <FeltBetPushMarks marks={marks} />
 }
 

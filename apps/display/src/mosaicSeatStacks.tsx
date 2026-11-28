@@ -94,7 +94,7 @@ export function mosaicPotFontPx(
 }
 
 /** One felt fills the screen, so the pot and street can double. Two to four stay a little larger. */
-const ONE_TABLE_POT_SCALE = 2
+const ONE_TABLE_POT_SCALE = 1.5
 const FEW_TABLE_POT_SCALE = 1.15
 
 export function mosaicPotPxForTableCount(potPx: number, tableCount: number): number {

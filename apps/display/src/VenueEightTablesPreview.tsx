@@ -811,7 +811,7 @@ function broadcastCenterTypographyPx(rimW: number, density: 'solo' | 'dual' = 's
 } {
   const scale = broadcastFeltScale(rimW, density)
   return {
-    potAmountPx: Math.round(80 * scale),
+    potAmountPx: Math.round(80 * scale * (density === 'solo' ? 0.75 : 1)),
     actionNamePx: Math.round(32 * scale),
     actionLabelPx: Math.round(24 * scale),
     actionAmountPx: Math.round(40 * scale),
@@ -1861,12 +1861,19 @@ function SeatRingWithLabels({
   const holeCardScale = isMosaic
     ? stadiumMosaicHoleCardScale(rimW, mosaicDensityTier)
     : stadiumHoleCardScale(rimW)
-  const mosaicHoleCardW = isMosaic
+  const fittedHoleW = isMosaic
     ? mosaicHoleCardFitPx(stadiumMosaicHoleCardWidthPx(rimW, mosaicDensityTier), rimH)
     : 0
-  const mosaicHoleCardH = isMosaic
+  const fittedHoleH = isMosaic
     ? mosaicHoleCardFitPx(stadiumMosaicHoleCardHeightPx(rimW, mosaicDensityTier), rimH)
     : 0
+  const soloHoleW = rimW > 0 ? Math.round(rimW * 0.04) : 0
+  const mosaicHoleCardW = fittedHoleW > 0 && mosaicTableCount === 1
+    ? Math.min(Math.round(rimW * 0.07), Math.max(fittedHoleW, soloHoleW, 36))
+    : fittedHoleW
+  const mosaicHoleCardH = mosaicTableCount === 1 && mosaicHoleCardW > 0
+    ? Math.round((mosaicHoleCardW * 7) / 5)
+    : fittedHoleH
   const mosaicHoleCardOverlap = isMosaic
     ? stadiumMosaicHoleCardOverlapPx(mosaicHoleCardW)
     : 0
@@ -2582,6 +2589,7 @@ function SeatRingWithLabels({
           boardShiftY={betBoardShiftY}
           mode={isMosaic ? 'mosaic' : isDualBroadcast ? 'dual' : 'broadcast'}
           locate={feltLocate}
+          tableCount={isDualBroadcast ? 2 : mosaicTableCount}
         />
       ) : null}
       {feltOverlay}

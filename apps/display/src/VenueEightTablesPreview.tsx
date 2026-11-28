@@ -1079,7 +1079,7 @@ function VenueMosaicFeltCenterStack({
             amount={pot}
             prefersReducedMotion={prefersReducedMotion}
             potMuted={potMuted}
-            className={`block max-w-full text-center leading-none ${potClass}`}
+            className={`vfd-felt-upright block max-w-full text-center leading-none ${potClass}`}
             style={
               potFontCapPx != null
                 ? { fontSize: `${potFontCapPx}px` }

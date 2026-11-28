@@ -63,6 +63,7 @@ describe('public felt perspective', () => {
       const card = publicFeltCardLayout(seat, w, h)
       expect(dist(name)).toBeGreaterThan(dist(cup))
       expect(dist(card)).toBeLessThan(dist(cup))
+      expect(dist(card)).toBeGreaterThan(dist(cup) * 0.75)
     }
     const right = publicFeltNamePct(2, w, h, 40)
     const left = publicFeltNamePct(6, w, h, 40)

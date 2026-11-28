@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import pokerTableImg from '../../../packages/ui/src/assets/poker-table.svg'
-import { publicFeltWarpGrid, type FeltWarpQuad } from './perspectiveFelt'
+import { publicFeltNearLip, publicFeltWarpGrid, type FeltWarpQuad } from './perspectiveFelt'
 
 type XY = { x: number; y: number }
 
@@ -46,6 +46,24 @@ function paintTriangle(
   ctx.restore()
 }
 
+function paintNearLip(ctx: CanvasRenderingContext2D) {
+  const lip = publicFeltNearLip()
+  const first = lip[0]
+  if (!first || lip.length < 2) return
+  ctx.save()
+  ctx.beginPath()
+  ctx.moveTo(first.x, first.y)
+  for (const point of lip.slice(1)) ctx.lineTo(point.x, point.y)
+  ctx.strokeStyle = 'rgba(12, 8, 4, 0.5)'
+  ctx.lineWidth = 7
+  ctx.lineCap = 'round'
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'
+  ctx.shadowBlur = 8
+  ctx.shadowOffsetY = 6
+  ctx.stroke()
+  ctx.restore()
+}
+
 function paintQuad(ctx: CanvasRenderingContext2D, img: CanvasImageSource, quad: FeltWarpQuad) {
   const [s0, s1, s2, s3] = quad.src
   const [d0, d1, d2, d3] = quad.dst
@@ -65,6 +83,7 @@ export function PerspectiveFelt({ className }: { className?: string }) {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.imageSmoothingEnabled = true
       for (const quad of publicFeltWarpGrid(40, 24)) paintQuad(ctx, img, quad)
+      paintNearLip(ctx)
     }
     img.src = pokerTableImg
   }, [])

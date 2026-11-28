@@ -1299,7 +1299,7 @@ function MosaicHoleCardPair({
     <div
       className="pointer-events-none flex items-end justify-center"
       style={{
-        transform: `rotate(${rotateDeg}deg) scale(${depthScale}) scaleY(${lie})`,
+        transform: `scaleY(${lie}) rotate(${rotateDeg}deg) scale(${depthScale})`,
         transformOrigin: '50% 100%',
       }}
       aria-hidden
@@ -1836,7 +1836,7 @@ function SeatRingWithLabels({
         if (!(seatNames[i]?.trim() ?? '')) return null
         const rimClusterExtra =
           feltSeatStacks && broadcastDensity !== 'dual' ? Math.round(cupPx * 0.26) : 0
-        return publicFeltLabelPct(i, w, h, labelOutwardPx + rimClusterExtra, occupied)
+        return publicFeltLabelPct(i, w, h, (labelOutwardPx + rimClusterExtra) * 0.7, occupied)
       })
     }
     return computeSeatLabelAnchorsPct({

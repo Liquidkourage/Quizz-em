@@ -25,10 +25,12 @@ const RAIL_HALF_W = 564.5
 const RAIL_HALF_H = 262
 /** Painted bumper beyond the cup line, then the letters step out in screen pixels. */
 const RAIL_BUMPER_PX = 58
-/** Card backs rest this far from the rail toward the pot, on the cloth. */
-const CARD_INWARD = 0.34
-/** A wager sits further in, still clear of the center pot. */
-const WAGER_INWARD = 0.42
+/** Card backs sit just inside the rail. Sixty percent of the old gap is closed. */
+const CARD_INWARD = 0.14
+/** A wager stays on the same ray, just past the cards. */
+const WAGER_INWARD = 0.3
+/** Names sit this fraction of the old air gap outside the bumper. */
+const NAME_GAP_SCALE = 0.7
 const ALL_SEATS = [0, 1, 2, 3, 4, 5, 6, 7] as const
 
 type XY = { x: number; y: number }
@@ -326,10 +328,32 @@ export function publicFeltNamePct(
   fontPx: number,
   occupied?: readonly number[],
 ): PublicFeltPoint {
-  const rim = projectArtwork(outwardOf(seatRail(seat, occupied), RAIL_BUMPER_PX))
+  const rail = seatRail(seat, occupied)
+  const rim = projectArtwork(outwardOf(rail, RAIL_BUMPER_PX))
   const atRim = anchorPct(rim.u, rim.v, w, h)
   if (!(w > 0 && h > 0)) return atRim
-  return stepOutward(atRim, w, h, Math.max(0, fontPx) * 0.62 + 8)
+  const dx = rail.x - RAIL_CX
+  const dy = rail.y - RAIL_CY
+  const len = Math.hypot(dx, dy) || 1
+  const side = Math.abs(dx / len)
+  const near = Math.max(0, dy / len)
+  const font = Math.max(0, fontPx)
+  const letters = font * 0.72 + 4
+  const air = Math.max(0, font * 0.62 + 8 - letters) * NAME_GAP_SCALE
+  const wide = font * (0.45 * side + 0.4 * near * side)
+  return stepOutward(atRim, w, h, letters + air + wide)
+}
+
+/** Near bumper, in the same view as the table picture, for a heavier front edge. */
+export function publicFeltNearLip(): XY[] {
+  const points: XY[] = []
+  const steps = 16
+  for (let i = 0; i <= steps; i += 1) {
+    const t = 0.44 + (i / steps) * 0.12
+    const outer = outwardOf(railAt(t), 28)
+    points.push(artworkToView(outer.x / VIEW_W, outer.y / VIEW_H))
+  }
+  return points
 }
 
 /** Hole cards on the felt, inward from the seat, turned toward that player. */

@@ -1,19 +1,25 @@
 import { MOSAIC_FELT_CENTER_UV, imageNormToWrapperPct, mosaicStadiumCupUV } from '@qhe/ui'
 
-/** Camera elevation above the tabletop. Forty degrees is inside the 38–42 brief. */
-export const PUBLIC_FELT_ELEVATION_DEG = 40
+/** Camera elevation above the tabletop. Fifty-two degrees is inside the 50–55 brief. */
+export const PUBLIC_FELT_ELEVATION_DEG = 52
 
 /** Shared with the table artwork so seat percentages land on this drawing. */
 const VIEW_W = 1262
 const VIEW_H = 643
-const CAM_DISTANCE = 4.05
-const PAD = 18
+const CAM_DISTANCE = 6.4
+const PAD = 72
 /** The artwork lies on the table. Depth matches the camera the room already accepted. */
 const PLANE_D = 2
 const PLANE_W = PLANE_D * (VIEW_W / VIEW_H)
 
-/** Cards lie back with the felt, still tall enough to read. */
-export const PUBLIC_FELT_CARD_LIE = 0.86
+/** Cards lie on the felt. This is the foreshortening of a flat card at the camera. */
+export const PUBLIC_FELT_CARD_LIE = 0.8
+
+/** How far the painted bumper continues past each seat, in artwork pixels. */
+const RAIL_PAST_CUP_PX = [47.2, 60.8, 55.5, 60.3, 50.6, 60.3, 55.5, 60.8]
+
+/** Card's outer edge, as a fraction of the way from the rail seat to the felt center. */
+const CARD_ON_FELT = 0.2
 
 type XY = { x: number; y: number }
 type Screen = { scale: number; originX: number; originY: number }
@@ -166,6 +172,62 @@ export function publicFeltCenterPct(w: number, h: number): PublicFeltPoint {
 export function publicFeltSeatPct(seat: number, _count: number, w: number, h: number): PublicFeltPoint {
   const cup = publicFeltCupUV(seat)
   return anchorPct(cup.u, cup.v, w, h)
+}
+
+function seatSlot(seat: number): number {
+  return ((Math.floor(seat) % 8) + 8) % 8
+}
+
+/** Outer rim, just past the painted bumper, in the same view as the seats. */
+function outerRimUV(seat: number): { u: number; v: number } {
+  const cup = mosaicStadiumCupUV(seat)
+  const cx = MOSAIC_FELT_CENTER_UV.u * VIEW_W
+  const cy = MOSAIC_FELT_CENTER_UV.v * VIEW_H
+  const x = cup.u * VIEW_W
+  const y = cup.v * VIEW_H
+  const dx = x - cx
+  const dy = y - cy
+  const len = Math.hypot(dx, dy) || 1
+  const extra = RAIL_PAST_CUP_PX[seatSlot(seat)] ?? 55
+  return publicFeltProjectUV((x + (dx / len) * extra) / VIEW_W, (y + (dy / len) * extra) / VIEW_H)
+}
+
+function stepOutward(from: PublicFeltPoint, w: number, h: number, px: number): PublicFeltPoint {
+  const center = publicFeltCenterPct(w, h)
+  const x = (from.leftPct / 100) * w
+  const y = (from.topPct / 100) * h
+  const dx = x - (center.leftPct / 100) * w
+  const dy = y - (center.topPct / 100) * h
+  const len = Math.hypot(dx, dy) || 1
+  return {
+    leftPct: ((x + (dx / len) * px) / w) * 100,
+    topPct: ((y + (dy / len) * px) / h) * 100,
+  }
+}
+
+/** Player mark just outside the painted table. The letters stay upright. */
+export function publicFeltNamePct(seat: number, w: number, h: number, fontPx: number): PublicFeltPoint {
+  const rim = outerRimUV(seat)
+  const atRim = anchorPct(rim.u, rim.v, w, h)
+  if (!(w > 0 && h > 0)) return atRim
+  return stepOutward(atRim, w, h, Math.max(0, fontPx) * 0.52 + 6)
+}
+
+/** Hole cards on the felt, inward from the seat, turned toward that player. */
+export function publicFeltCardLayout(
+  seat: number,
+  w: number,
+  h: number,
+): PublicFeltPoint & { rotateDeg: number } {
+  const cup = mosaicStadiumCupUV(seat)
+  const center = MOSAIC_FELT_CENTER_UV
+  const u = cup.u + (center.u - cup.u) * CARD_ON_FELT
+  const v = cup.v + (center.v - cup.v) * CARD_ON_FELT
+  const at = publicFeltProjectUV(u, v)
+  return {
+    ...anchorPct(at.u, at.v, w, h),
+    rotateDeg: holeRotate(publicFeltSeatPct(seat, 8, w, h), publicFeltCenterPct(w, h)),
+  }
 }
 
 function holeRotate(cup: PublicFeltPoint, center: PublicFeltPoint): number {

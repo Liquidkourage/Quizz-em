@@ -69,10 +69,12 @@ import { FeltBetPushLayer } from './feltBetPush'
 import { PerspectiveFelt } from './publicFeltGraphic'
 import {
   PUBLIC_FELT_CARD_LIE,
+  publicFeltCardLayout,
   publicFeltCardScale,
   publicFeltCenterUV,
   publicFeltLabelPct,
   publicFeltLocate,
+  publicFeltNamePct,
   publicFeltSeatPct,
 } from './perspectiveFelt'
 import { FoldingHoleCards } from './foldingHoleCards'
@@ -2012,8 +2014,18 @@ function SeatRingWithLabels({
         if (!publicFeltDrawsSeat(seatPointsOnly[i] === true)) return null
         if (suppressSeatChrome && isBroadcast) return null
 
-        const seatRimPt =
-          feltLocate
+        const seatFontPx = isMosaic ? mosaicSeatInitialFontPx(rimW, rimH) : 0
+        const mosaicNames = isMosaic
+          ? {
+              dot: (seat: number, _count: number, w: number, h: number) =>
+                publicFeltNamePct(seat, w, h, seatFontPx),
+              center: feltLocate!.center,
+              hole: (seat: number, _count: number, w: number, h: number) => publicFeltCardLayout(seat, w, h),
+            }
+          : null
+        const seatRimPt = mosaicNames
+          ? mosaicNames.dot(i, seatCountForLayout, rimW, rimH)
+          : feltLocate
             ? publicFeltSeatPct(i, seatCountForLayout, rimW, rimH)
             : (() => {
                 const pt = stadiumSeatPointPx(
@@ -2027,7 +2039,7 @@ function SeatRingWithLabels({
               })()
         const chipInwardFrac = mosaicSeatChipInwardFrac(i)
         const holeInwardFrac = isMosaic
-          ? mosaicHoleClearOfInitialsFrac(i, rimW, rimH, feltLocate)
+          ? mosaicHoleClearOfInitialsFrac(i, rimW, rimH, mosaicNames)
           : isDualBroadcast
             ? DUAL_BROADCAST_HOLE_INWARD_FRAC
             : mosaicSeatHoleInwardFrac(i)
@@ -2052,8 +2064,9 @@ function SeatRingWithLabels({
             : stadiumSeatPointPx(i, seatCountForLayout, rimW, rimH, chipInnerScale)
         const chipPosRaw = { leftPct: chipPt.leftPct, topPct: chipPt.topPct }
         const chipPos = broadcastAssets ? broadcastAssets.chip : chipPosRaw
-        const holeLayoutRaw =
-          feltLocate
+        const holeLayoutRaw = mosaicNames
+          ? publicFeltCardLayout(i, rimW, rimH)
+          : feltLocate
             ? feltLocate.hole(i, seatCountForLayout, rimW, rimH, holeInwardFrac)
             : (() => {
                 const pt = stadiumSeatPointPx(
@@ -2143,7 +2156,7 @@ function SeatRingWithLabels({
           (size === 'lg' ? 44 : 36) + (feltSeatStacks && size === 'lg' ? 10 : 0)
         const mosaicStack =
           isMosaic && showMosaicSeatStacks && filled && !isBusted
-            ? mosaicSeatStackPlacement(i, rimW, rimH, feltLocate)
+            ? mosaicSeatStackPlacement(i, rimW, rimH, mosaicNames)
             : null
         const actingSoftPulse =
           'pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/12 motion-reduce:hidden motion-safe:animate-pulse'
@@ -2209,7 +2222,7 @@ function SeatRingWithLabels({
                 labelFree={isMosaic}
                 labelShiftXPx={
                   isMosaic
-                    ? mosaicSeatInitialShiftXPx(i, rimW, rimH, mosaicSeatInitialFontPx(rimW, rimH), feltLocate)
+                    ? mosaicSeatInitialShiftXPx(i, rimW, rimH, seatFontPx, mosaicNames)
                     : undefined
                 }
                 state={
@@ -2271,7 +2284,7 @@ function SeatRingWithLabels({
                   left: `${seatRimPt.leftPct}%`,
                   top: `${seatRimPt.topPct}%`,
                   fontSize: mosaicSeatInitialFontPx(rimW, rimH),
-                  transform: `translate(calc(-50% + ${mosaicSeatInitialShiftXPx(i, rimW, rimH, mosaicSeatInitialFontPx(rimW, rimH), feltLocate)}px), -50%)`,
+                  transform: `translate(calc(-50% + ${mosaicSeatInitialShiftXPx(i, rimW, rimH, seatFontPx, mosaicNames)}px), -50%)`,
                 }}
               />
             ) : null}

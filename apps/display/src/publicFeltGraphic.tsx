@@ -74,7 +74,7 @@ export function PerspectiveFelt({ className }: { className?: string }) {
         ref={canvasRef}
         width={1262}
         height={643}
-        className="h-full w-full"
+        className="h-full w-full object-contain"
         style={{ filter: 'drop-shadow(0 16px 14px rgba(0,0,0,0.5))' }}
         aria-hidden
       />

@@ -1901,15 +1901,16 @@ function SeatRingWithLabels({
   )
   const mosaicStackFontPx = mosaicSeatStackFontPx(rimW, mosaicStackSeats, rimH)
 
+  const feltDepth = isMosaic || isBroadcast
   return (
     <div
       ref={ringElRef}
       className={`${isMosaic ? '@container' : ''} relative ${
         isDualBroadcast ? 'venue-broadcast-dual-frame overflow-hidden' : 'overflow-visible'
-      } ${wrap}`}
+      } ${feltDepth ? 'vfd-felt-depth' : ''} ${wrap}`}
       style={ringWrapStyle}
     >
-      <div className={isDualBroadcast ? 'venue-broadcast-dual-stage' : 'absolute inset-0'}>
+      <div className={`${isDualBroadcast ? 'venue-broadcast-dual-stage' : 'absolute inset-0'} ${feltDepth ? 'vfd-felt-plane' : ''}`}>
       <div className="absolute inset-0" aria-hidden>
         <PokerTableGraphic
           className={`h-full w-full drop-shadow-md ${

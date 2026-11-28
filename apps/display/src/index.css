@@ -5471,6 +5471,17 @@
   }
 }
 
+/** Public felts: a short tip so the near rail is closer than the far rail. */
+.vfd-felt-depth {
+  perspective: 1500px;
+  perspective-origin: 50% 42%;
+}
+
+.vfd-felt-depth > .vfd-felt-plane {
+  transform: rotateX(18deg);
+  transform-origin: 50% 62%;
+}
+
 /** Blinds increase: one 3.5s broadcast beat. Anticipation, escalation, impact, then a held settle. */
 .blind-announce {
   position: fixed;

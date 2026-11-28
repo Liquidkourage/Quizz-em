@@ -6,7 +6,7 @@ import {
   type StadiumMosaicDensity,
 } from '@qhe/ui'
 import { formatVenueBankroll, formatVenueBankrollDigits } from './venueLeaderboard'
-import type { PublicFeltLocate } from './perspectiveFelt'
+import { publicFeltEdgeClearancePx, type PublicFeltLocate } from './perspectiveFelt'
 import {
   mosaicSeatDotPct,
   mosaicSeatHoleInwardFrac,
@@ -214,7 +214,7 @@ export function mosaicSeatInitialShiftXPx(
   const cup = feltDot(locate)(seatIndex, 8, ringW, ringH > 0 ? ringH : ringW)
   const cupX = (cup.leftPct / 100) * ringW
   const half = fontPx * MOSAIC_INITIAL_HALF_EM
-  const pad = 2
+  const pad = publicFeltEdgeClearancePx(ringW)
   const overflowLeft = pad + half - cupX
   if (overflowLeft > 0) return Math.ceil(overflowLeft)
   const overflowRight = cupX + half + pad - ringW
@@ -461,14 +461,12 @@ export function mosaicSeatStackPlacement(
   const shift = mosaicSeatInitialShiftXPx(seatIndex, w, h, font, locate)
   const x = (cup.leftPct / 100) * w + shift
   const cupY = (cup.topPct / 100) * h
-  const centerY = (feltCenter(locate)(w, h).topPct / 100) * h
-  const above = cupY < centerY
-  const gap = mosaicSeatStackGapPx(font, h)
-  const y = cupY + (above ? -gap : gap)
+  const gap = Math.max(mosaicSeatStackGapPx(font, h), font * 0.58)
+  const y = cupY + gap
   return {
     leftPct: (x / w) * 100,
     topPct: (y / h) * 100,
-    transform: above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
+    transform: 'translate(-50%, 0)',
   }
 }
 

@@ -11,6 +11,8 @@ const CAM_DISTANCE = 3.8
 const PAD = 56
 /** Extra scale after the camera fit. Kept near 1 so side names stay outside the rail. */
 const FILL = 1.08
+/** The felt is a little narrower than the current picture. Height stays put. */
+const WIDTH_SCALE = 0.92
 /** The artwork lies on the table. Depth matches the camera the room already accepted. */
 const PLANE_D = 2
 const PLANE_W = PLANE_D * (VIEW_W / VIEW_H)
@@ -25,10 +27,10 @@ const RAIL_HALF_W = 564.5
 const RAIL_HALF_H = 262
 /** Painted bumper beyond the cup line, then the letters step out in screen pixels. */
 const RAIL_BUMPER_PX = 58
-/** Card backs sit just inside the rail. Sixty percent of the old gap is closed. */
-const CARD_INWARD = 0.14
+/** Card backs sit on the cloth, just inside the rail. */
+const CARD_INWARD = 0.035
 /** A wager stays on the same ray, just past the cards. */
-const WAGER_INWARD = 0.3
+const WAGER_INWARD = 0.16
 /** Names sit this fraction of the old air gap outside the bumper. */
 const NAME_GAP_SCALE = 0.7
 const ALL_SEATS = [0, 1, 2, 3, 4, 5, 6, 7] as const
@@ -104,7 +106,7 @@ function place(point: XY, screen: Screen): XY {
   const y = screen.originY + point.y * screen.scale
   const cx = VIEW_W / 2
   const cy = VIEW_H / 2
-  return { x: cx + (x - cx) * FILL, y: cy + (y - cy) * FILL }
+  return { x: cx + (x - cx) * FILL * WIDTH_SCALE, y: cy + (y - cy) * FILL }
 }
 
 let frameCache: Frame | null = null
@@ -145,6 +147,12 @@ export function publicFeltCupUV(seatIndex: number): { u: number; v: number } {
   return publicFeltProjectUV(cup.u, cup.v)
 }
 
+/** Drop the near edge of the picture so the bumper reads as a front face. */
+function frontFace(point: XY, v: number): XY {
+  const t = Math.max(0, (v - 0.88) / 0.12)
+  return { x: point.x, y: point.y + t * t * 14 }
+}
+
 function span(a: XY, b: XY): number {
   return Math.hypot(b.x - a.x, b.y - a.y)
 }
@@ -173,7 +181,12 @@ export function publicFeltWarpGrid(cols = 24, rows = 12): FeltWarpQuad[] {
           { x: u1 * VIEW_W, y: v1 * VIEW_H },
           { x: u0 * VIEW_W, y: v1 * VIEW_H },
         ],
-        dst: [artworkToView(u0, v0), artworkToView(u1, v0), artworkToView(u1, v1), artworkToView(u0, v1)],
+        dst: [
+          frontFace(artworkToView(u0, v0), v0),
+          frontFace(artworkToView(u1, v0), v0),
+          frontFace(artworkToView(u1, v1), v1),
+          frontFace(artworkToView(u0, v1), v1),
+        ],
       })
     }
   }
@@ -329,31 +342,44 @@ export function publicFeltNamePct(
   occupied?: readonly number[],
 ): PublicFeltPoint {
   const rail = seatRail(seat, occupied)
-  const rim = projectArtwork(outwardOf(rail, RAIL_BUMPER_PX))
-  const atRim = anchorPct(rim.u, rim.v, w, h)
-  if (!(w > 0 && h > 0)) return atRim
   const dx = rail.x - RAIL_CX
   const dy = rail.y - RAIL_CY
   const len = Math.hypot(dx, dy) || 1
   const side = Math.abs(dx / len)
-  const near = Math.max(0, dy / len)
+  const vertical = Math.abs(dy / len)
+  const diag = Math.min(side, vertical) * 2
+  const bumper = RAIL_BUMPER_PX * (1 - 0.14 * diag)
+  const rim = projectArtwork(outwardOf(rail, bumper))
+  const atRim = anchorPct(rim.u, rim.v, w, h)
+  if (!(w > 0 && h > 0)) return atRim
   const font = Math.max(0, fontPx)
   const letters = font * 0.72 + 4
   const air = Math.max(0, font * 0.62 + 8 - letters) * NAME_GAP_SCALE
-  const wide = font * (0.45 * side + 0.4 * near * side)
-  return stepOutward(atRim, w, h, letters + air + wide)
+  const hug = 1 - 0.34 * diag
+  return keepInsidePanel(stepOutward(atRim, w, h, Math.max(6, (letters + air) * hug)), w, h, font)
 }
 
-/** Near bumper, in the same view as the table picture, for a heavier front edge. */
-export function publicFeltNearLip(): XY[] {
-  const points: XY[] = []
-  const steps = 16
-  for (let i = 0; i <= steps; i += 1) {
-    const t = 0.44 + (i / steps) * 0.12
-    const outer = outwardOf(railAt(t), 28)
-    points.push(artworkToView(outer.x / VIEW_W, outer.y / VIEW_H))
-  }
-  return points
+/** Sixteen pixels at a three-table card on a 1920-wide screen, smaller on a smaller card. */
+const REFERENCE_CARD_W = 760
+
+export function publicFeltEdgeClearancePx(cardW: number): number {
+  if (!(cardW > 0)) return 16
+  return (16 * cardW) / REFERENCE_CARD_W
+}
+
+function keepInsidePanel(point: PublicFeltPoint, w: number, h: number, fontPx: number): PublicFeltPoint {
+  const clear = publicFeltEdgeClearancePx(w)
+  const halfW = Math.max(8, fontPx * 0.9)
+  const halfH = Math.max(6, fontPx * 0.55)
+  const minX = clear + halfW
+  const maxX = Math.max(minX, w - clear - halfW)
+  const minY = clear + halfH
+  const maxY = Math.max(minY, h - clear - halfH)
+  const rawY = (point.topPct / 100) * h
+  const below = rawY > h * 0.78 ? fontPx * 0.8 : 0
+  const y = Math.min(Math.max(minY, maxY - below), Math.max(minY, rawY))
+  const x = Math.min(maxX, Math.max(minX, (point.leftPct / 100) * w))
+  return { leftPct: (x / w) * 100, topPct: (y / h) * 100 }
 }
 
 /** Hole cards on the felt, inward from the seat, turned toward that player. */

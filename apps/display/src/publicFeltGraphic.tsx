@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import pokerTableImg from '../../../packages/ui/src/assets/poker-table.svg'
-import { publicFeltNearLip, publicFeltWarpGrid, type FeltWarpQuad } from './perspectiveFelt'
+import { publicFeltWarpGrid, type FeltWarpQuad } from './perspectiveFelt'
 
 type XY = { x: number; y: number }
 
@@ -46,21 +46,16 @@ function paintTriangle(
   ctx.restore()
 }
 
-function paintNearLip(ctx: CanvasRenderingContext2D) {
-  const lip = publicFeltNearLip()
-  const first = lip[0]
-  if (!first || lip.length < 2) return
+function shadeFrontFace(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const top = height * 0.84
+  const shade = ctx.createLinearGradient(0, top, 0, height)
+  shade.addColorStop(0, 'rgba(0, 0, 0, 0)')
+  shade.addColorStop(0.45, 'rgba(72, 40, 18, 0.12)')
+  shade.addColorStop(1, 'rgba(28, 14, 6, 0.4)')
   ctx.save()
-  ctx.beginPath()
-  ctx.moveTo(first.x, first.y)
-  for (const point of lip.slice(1)) ctx.lineTo(point.x, point.y)
-  ctx.strokeStyle = 'rgba(12, 8, 4, 0.5)'
-  ctx.lineWidth = 7
-  ctx.lineCap = 'round'
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'
-  ctx.shadowBlur = 8
-  ctx.shadowOffsetY = 6
-  ctx.stroke()
+  ctx.globalCompositeOperation = 'source-atop'
+  ctx.fillStyle = shade
+  ctx.fillRect(0, top, width, height - top)
   ctx.restore()
 }
 
@@ -83,7 +78,7 @@ export function PerspectiveFelt({ className }: { className?: string }) {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.imageSmoothingEnabled = true
       for (const quad of publicFeltWarpGrid(40, 24)) paintQuad(ctx, img, quad)
-      paintNearLip(ctx)
+      shadeFrontFace(ctx, canvas.width, canvas.height)
     }
     img.src = pokerTableImg
   }, [])

@@ -126,11 +126,10 @@ describe('mosaic seat stacks', () => {
     }
   })
 
-  it('centers each stack on the initials, above the top seats and under the rest', () => {
+  it('centers each stack under the initials at every seat', () => {
     const w = 480
     const h = 255
     const font = mosaicSeatInitialFontPx(w, h)
-    const centerY = (venueMosaicFeltCenterPct(w, h).topPct / 100) * h
     for (let seat = 0; seat < 8; seat++) {
       const layout = mosaicSeatStackPlacement(seat, w, h)
       const cup = mosaicSeatDotPct(seat, 8, w, h)
@@ -138,11 +137,10 @@ describe('mosaic seat stacks', () => {
       const anchorX = (layout.leftPct / 100) * w
       const anchorY = (layout.topPct / 100) * h
       const cupY = (cup.topPct / 100) * h
-      const above = cupY < centerY
       expect(anchorX, `seat ${seat} x`).toBeCloseTo((cup.leftPct / 100) * w + shift, 4)
-      expect(layout.transform, `seat ${seat}`).toBe(above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)')
-      const gap = mosaicSeatStackGapPx(font, h)
-      expect(anchorY, `seat ${seat} y`).toBeCloseTo(cupY + (above ? -gap : gap), 4)
+      expect(layout.transform, `seat ${seat}`).toBe('translate(-50%, 0)')
+      const gap = Math.max(mosaicSeatStackGapPx(font, h), font * 0.58)
+      expect(anchorY, `seat ${seat} y`).toBeCloseTo(cupY + gap, 4)
     }
   })
 

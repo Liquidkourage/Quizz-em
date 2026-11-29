@@ -1251,7 +1251,10 @@ function MosaicDigitCard({
   heightPx: number
 }) {
   return (
-    <div className="shrink-0" style={{ width: widthPx, height: heightPx }}>
+    <div
+      className="shrink-0 overflow-hidden"
+      style={{ width: widthPx, height: heightPx, borderRadius: '7.5% / 4.5%' }}
+    >
       <CardFaceGraphic
         digit={digit ?? 0}
         faceDown={faceDown}

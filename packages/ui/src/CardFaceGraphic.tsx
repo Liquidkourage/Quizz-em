@@ -48,11 +48,11 @@ export function CardFaceGraphic({
       draggable={draggable}
       aria-hidden={decorative ? true : undefined}
       className={clsx(
-        'pointer-events-none block h-full w-full select-none object-contain',
+        'pointer-events-none block h-full w-full select-none overflow-hidden object-contain',
         dimmed && 'opacity-40 saturate-[0.55]',
         className
       )}
-      style={style}
+      style={{ ...style, borderRadius: '7.5% / 4.5%' }}
       {...props}
     />
   )

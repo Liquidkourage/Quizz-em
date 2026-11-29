@@ -14,6 +14,7 @@ import {
   chipsAdded,
   placeBetPushes,
 } from './feltBetPush'
+import { publicFeltLocate } from './perspectiveFelt'
 
 describe('chips just put in the pot', () => {
   it('uses the chips that just left the stack', () => {
@@ -92,6 +93,43 @@ describe('chips just put in the pot', () => {
       obstacles: [{ left: 20, top: 20, width: 30, height: 20 }],
     })
     expect(marks.map((mark) => mark.sizePx)).toEqual([betPushChipPx(240), betPushChipPx(240)])
+  })
+
+  it('keeps the far bet large enough to read when the board is in the way', () => {
+    const w = 1000
+    const h = 520
+    const occupied = [0, 1, 2, 3, 4, 5]
+    const scene = publicFeltLocate(occupied)
+    const seats = occupied.map((seat) => {
+      const card = scene.hole(seat, occupied.length, w, h)
+      return { x: (card.leftPct / 100) * w, y: (card.topPct / 100) * h }
+    })
+    const center = scene.center(w, h)
+    const boardW = 280
+    const boardH = 70
+    const marks = placeBetPushes({
+      ringW: w,
+      ringH: h,
+      center: { x: (center.leftPct / 100) * w, y: (center.topPct / 100) * h },
+      seats,
+      pushes: occupied.map((seat) => ({ seat, amount: 200, untilMs: 5 + seat })),
+      obstacles: [
+        boxAround(
+          { x: (center.leftPct / 100) * w, y: (center.topPct / 100) * h },
+          boardW,
+          boardH,
+        ),
+      ],
+      tableCount: 1,
+    })
+    const sized = marks.map((mark) => ({
+      top: Math.round(mark.topPct),
+      size: mark.sizePx,
+    }))
+    const preferred = betPushChipPx(h, 1)
+    const north = sized.reduce((far, mark) => (mark.top < far.top ? mark : far))
+    expect(north.size).toBeGreaterThanOrEqual(Math.round(preferred * 0.9))
+    expect(sized.every((mark) => mark.size >= Math.round(preferred * 0.9))).toBe(true)
   })
 
   it('keeps simultaneous wagers off the board and off each other', () => {

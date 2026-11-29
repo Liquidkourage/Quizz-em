@@ -175,18 +175,20 @@ function betPushLanding(
   if (!(len > 0) || !(preferred >= BET_PUSH_MIN_PX)) return null
   const sideX = -dy / len
   const sideY = dx / len
+  const sideStep = Math.max(12, Math.round(preferred * 0.45))
+  const sides = [0]
+  for (let px = sideStep; px <= preferred * 2.6; px += sideStep) sides.push(-px, px)
   let best: { point: Point; size: number; along: number; offset: number } | null = null
   for (let step = 0; step <= 12; step += 1) {
     const along = 0.2 + step * 0.04
-    for (let side = -9; side <= 9; side += 1) {
-      const offset = side * 0.04
+    for (const sidePx of sides) {
       const point = {
-        x: seat.x + dx * along + sideX * len * offset,
-        y: seat.y + dy * along + sideY * len * offset,
+        x: seat.x + dx * along + sideX * sidePx,
+        y: seat.y + dy * along + sideY * sidePx,
       }
       const size = largestChipPx(point, felt, obstacles, preferred)
       if (size < BET_PUSH_MIN_PX) continue
-      const next = { point, size, along, offset }
+      const next = { point, size, along, offset: sidePx }
       if (best == null || landingBeats(next, best)) best = next
     }
   }

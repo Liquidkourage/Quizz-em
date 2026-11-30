@@ -43,6 +43,24 @@ export function persistDisplayVenue(venue: string): void {
   }
 }
 
+/**
+ * The monitor's address bar is the top window. The picture itself is a frame, so a room
+ * written from inside that frame has to land on the top window or a refresh loses it.
+ */
+export function displayAddressOwner<T>(self: T, top: T | null): T {
+  if (top && top !== self) return top
+  return self
+}
+
+function monitorWindow(): Window {
+  const self: Window = window
+  try {
+    return displayAddressOwner(self, self.top)
+  } catch {
+    return self
+  }
+}
+
 /** The public address keeps the room the host just set, including after a refresh. */
 export function displayAddressWithRoom(href: string, venue: string): string {
   const code = normalizeDisplayVenue(venue)
@@ -54,8 +72,9 @@ export function displayAddressWithRoom(href: string, venue: string): string {
 export function publishDisplayVenue(venue: string): void {
   persistDisplayVenue(venue)
   if (typeof window === 'undefined') return
-  const next = displayAddressWithRoom(window.location.href, venue)
-  window.history.replaceState(window.history.state, '', next)
+  const owner = monitorWindow()
+  const next = displayAddressWithRoom(owner.location.href, venue)
+  owner.history.replaceState(owner.history.state, '', next)
 }
 
 export function clearSavedDisplayVenue(): void {
@@ -88,9 +107,10 @@ export function displayScreenLabel(): string {
 /** Drop a bookmarked room so a released TV stays on the pairing screen after refresh. */
 export function stripDisplayVenueFromAddress(): void {
   if (typeof window === 'undefined') return
-  const url = new URL(window.location.href)
+  const owner = monitorWindow()
+  const url = new URL(owner.location.href)
   url.searchParams.delete('room')
   url.searchParams.delete('table')
   const next = `${url.pathname}${url.search}${url.hash}`
-  window.history.replaceState({}, '', next)
+  owner.history.replaceState(owner.history.state, '', next)
 }

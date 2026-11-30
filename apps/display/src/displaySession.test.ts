@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { displayAddressWithRoom, displayVenueOnBoot, mintDisplayScreenCode } from './displaySession'
+import {
+  displayAddressOwner,
+  displayAddressWithRoom,
+  displayVenueOnBoot,
+  mintDisplayScreenCode,
+} from './displaySession'
 
 describe('displayVenueOnBoot', () => {
   it('resumes a paired TV from the saved venue after a refresh', () => {
@@ -19,6 +24,15 @@ describe('displayVenueOnBoot', () => {
     expect(displayAddressWithRoom('https://quizz-em.com/display/?room=HOST01', 'quiz')).toBe(
       'https://quizz-em.com/display/?room=QUIZ',
     )
+  })
+})
+
+describe('displayAddressOwner', () => {
+  it('keeps the room on the monitor address bar when the picture is framed', () => {
+    const monitor = { href: 'https://quizz-em.com/display/' }
+    const framed = { href: 'https://quizz-em.com/display/' }
+    expect(displayAddressOwner(framed, monitor)).toBe(monitor)
+    expect(displayAddressOwner(monitor, monitor)).toBe(monitor)
   })
 })
 

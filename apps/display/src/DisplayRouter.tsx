@@ -28,6 +28,8 @@ import { recordServerClockSample } from './serverClock'
 import { useVenueWallAutoView } from './useVenueWallAutoView'
 import { hostPinnedAudienceView, hostWantsJoinWall, questionCoversTheFloor, resolveAudienceWallView, venueWallFloorIsLive } from './venueWallAutoView.ts'
 import { PublicQuestionScreen } from './PublicQuestionScreen.tsx'
+import { ProducerBroadcast } from './ProducerBroadcast.tsx'
+import { producerMode } from './broadcastProducer.ts'
 import VenueBustAnnouncement from './VenueBustAnnouncement.tsx'
 import VenueBlindChange, { blindChangeFromPayload, questionYieldsToBlinds } from './VenueBlindChange.tsx'
 import VenueSeatingAnnouncement from './VenueSeatingAnnouncement.tsx'
@@ -394,6 +396,19 @@ export default function DisplayRouter({
     !showEvent &&
     !showQuestionScreen
 
+  const producerTiles = mosaicPreviewWall?.tiles ?? tileRows
+  const producerHeadline = mosaicPreviewWall?.headlinePhase ?? venueWall?.headlinePhase ?? null
+  const broadcastMode = producerMode({ headlinePhase: producerHeadline, tiles: producerTiles })
+  const showProducer =
+    broadcastMode !== 'floor' &&
+    !showSeatingChart &&
+    !showLeaderboard &&
+    !showRules &&
+    !showEvent &&
+    !showHostBusts &&
+    producerTiles.some((tile) => tile.seated > 0) &&
+    (mosaicPreviewWall != null || !audienceBriefing)
+
   const answerReveal = useVenueAnswerReveal(
     showVenueMosaicShell && !showHostBusts ? venueWall : null,
   )
@@ -578,6 +593,15 @@ export default function DisplayRouter({
       <div className="fixed inset-0 z-[220] bg-[#050806]">
         <VenueEightTablesPreview wall={mosaicPreviewWall} skipMountIntro />
       </div>
+    ) : null}
+    {showProducer ? (
+      <ProducerBroadcast
+        mode={broadcastMode}
+        tiles={producerTiles}
+        question={mosaicPreviewWall?.headlineQuestionText ?? venueWall?.headlineQuestionText ?? null}
+        deadlineMs={venueWall?.answerDeadlineMs ?? null}
+        hostTable={layout.focusTable}
+      />
     ) : null}
     </>
   )

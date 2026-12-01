@@ -819,6 +819,25 @@ export async function handleShowAction(
           break
         }
 
+        case 'setFeatureFlag': {
+          if (!g.assertVenueHost(socket, gameState)) break
+          const { id, on } = (payload ?? {}) as { id?: unknown; on?: unknown }
+          const ok = typeof id === 'string' && g.setFeatureFlagAndBroadcast(gameState.code, id, on === true)
+          socket.emit('ack', ok ? { ok: true, message: 'Saved. It applies when the next hand starts.' } : { ok: false, message: 'Unknown flag.' })
+          break
+        }
+
+        case 'setFeatureSafeMode': {
+          if (!g.assertVenueHost(socket, gameState)) break
+          const on = (payload as { on?: unknown })?.on === true
+          g.setFeatureSafeModeAndBroadcast(gameState.code, on)
+          socket.emit('ack', {
+            ok: true,
+            message: on ? 'Safe mode on. Every flag turns off when the next hand starts.' : 'Safe mode off. Flags return at the next hand.',
+          })
+          break
+        }
+
         case 'setVenueShuffleEvery': {
           if (!g.assertVenueHost(socket, gameState)) break
           const every = g.setVenueShuffleEveryAndBroadcast(

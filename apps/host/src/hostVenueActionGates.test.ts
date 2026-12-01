@@ -116,7 +116,7 @@ describe('reveal while someone is betting', () => {
       onNextSetlist: () => {},
       onNudgeActing: () => {},
     })
-    expect(items.map((item) => item.label)).toEqual(['Close 1st betting round', 'Nudge slow players'])
+    expect(items.map((item) => item.label)).toEqual(['Close street 1', 'Nudge slow players'])
   })
 
   it('keeps Reveal the answer off until the timer ends or every guess is in', () => {

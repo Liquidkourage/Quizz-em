@@ -10,6 +10,9 @@ import {
   onHostVenueGameplayHints,
   onHostVenueFeltBeat,
   onHostVenueFloorBrief,
+  onHostFeatureFlags,
+  setFeatureFlag,
+  setFeatureSafeMode,
   useSocket,
   onSocketConnectionStatus,
   getSocketConnectionStatus,
@@ -60,7 +63,12 @@ import {
 import type { BlindLevelEstimate, GameState, PlayerPhasePreviewId, Question } from '@qhe/core'
 import { HostBlindCall, acceptedNightMinutes, readNightMinutes, rememberNightMinutes } from './HostBlindCall'
 import HostBlindPaceNotice, { showBlindPaceNotice } from './HostBlindPaceNotice'
-import type { HostDisplayRoster, HostVenueFeltBeatRow, HostVenueFloorBriefPayload } from '@qhe/net'
+import type {
+  HostDisplayRoster,
+  HostFeatureFlagsPayload,
+  HostVenueFeltBeatRow,
+  HostVenueFloorBriefPayload,
+} from '@qhe/net'
 import { formatTriviaNumber, LOBBY_TABLE_ID, rosterMaxPlayers, shownTriviaNumber, VENUE_NUMBERED_TABLE_MAX, winnerScreensPayoutHint } from '@qhe/core'
 import { hostEndgameHeadline, hostEndgameWinnerName } from './hostEndgame'
 import {
@@ -92,6 +100,7 @@ import { HostModeNav } from './HostModeNav'
 import { HostDeskShell } from './HostDeskShell'
 import { hostDeskFrameStyle } from './hostDeskScale'
 import { HostMoreMenu } from './HostMoreMenu'
+import { HostFeatureFlagsPanel } from './HostFeatureFlagsPanel'
 import { HostMosaicPreviewPanel } from './HostMosaicPreviewPanel'
 import { HostPlayerPhasePreviewPanel } from './HostPlayerPhasePreviewPanel'
 import { HostConnectedDisplays } from './HostConnectedDisplays'
@@ -355,6 +364,9 @@ function HostApp() {
     })
     return off
   }, [])
+
+  const [featureFlags, setFeatureFlags] = useState<HostFeatureFlagsPayload | null>(null)
+  useEffect(() => onHostFeatureFlags(setFeatureFlags), [])
 
   const shuffleFromServer = useRef<number | null>(null)
   useEffect(() => {
@@ -1019,6 +1031,14 @@ function HostApp() {
 
                 <HostCollapsible summary="Betting streets" className="mb-0">
                   <HostStreetPlan plan={gameState.streetPlan} onApply={handleStreetPlan} />
+                </HostCollapsible>
+
+                <HostCollapsible summary="Labs (new features and safe mode)" className="mb-0" defaultOpen={false}>
+                  <HostFeatureFlagsPanel
+                    payload={featureFlags}
+                    onFlag={(id, on) => setFeatureFlag(id, on)}
+                    onSafeMode={(on) => setFeatureSafeMode(on)}
+                  />
                 </HostCollapsible>
 
                 <HostCollapsible summary="Overrides & hard reset" className="mb-0">

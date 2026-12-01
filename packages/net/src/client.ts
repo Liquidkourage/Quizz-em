@@ -3,6 +3,7 @@
 import { io, Socket } from 'socket.io-client'
 import { VENUE_NUMBERED_TABLE_MAX, type PlayerPhasePreviewId } from '@qhe/core'
 import type {
+  HostFeatureFlagsPayload,
   GameState,
   ClientHello,
   ServerAck,
@@ -331,6 +332,10 @@ export function onHostVenueFeltBeat(callback: (payload: HostVenueFeltBeatPayload
 
 export function onHostVenueFloorBrief(callback: (payload: HostVenueFloorBriefPayload) => void) {
   return subscribeSocket('hostVenueFloorBrief', callback)
+}
+
+export function onHostFeatureFlags(callback: (payload: HostFeatureFlagsPayload) => void) {
+  return subscribeSocket('hostFeatureFlags', callback)
 }
 
 export function onDisplayLayout(callback: (layout: DisplayLayoutPayload) => void) {
@@ -837,6 +842,20 @@ export function handSeatToPhone(playerId: string, waitingPlayerId: string, callb
 export function setVenueHold(held: boolean, callback?: (ack: ServerAck) => void) {
   if (!socket) return
   socket.emit('action', { type: 'setVenueHold', payload: { held } })
+  if (callback) socket.once('ack', callback)
+}
+
+/** Ask for a flag change. It applies when the next hand starts. */
+export function setFeatureFlag(id: string, on: boolean, callback?: (ack: ServerAck) => void) {
+  if (!socket) return
+  socket.emit('action', { type: 'setFeatureFlag', payload: { id, on } })
+  if (callback) socket.once('ack', callback)
+}
+
+/** Safe mode turns every flag off at the next hand. Turning it off restores the requested flags. */
+export function setFeatureSafeMode(on: boolean, callback?: (ack: ServerAck) => void) {
+  if (!socket) return
+  socket.emit('action', { type: 'setFeatureSafeMode', payload: { on } })
   if (callback) socket.once('ack', callback)
 }
 

@@ -16,6 +16,21 @@ without a deploy. Flags are temporary: each one is removed, with its legacy code
 - Server code asks `isFeatureActive(venue, 'flag-id')`. The web apps read the `active` value from the
   `hostFeatureFlags` event. Pure `@qhe/core` functions take the value as a parameter, never read it themselves.
 
+## Where the code lives
+
+| File | Role |
+| --- | --- |
+| `packages/core/src/featureFlags.ts` | The registry (`FEATURE_FLAGS`, empty for now), `flagDefault` and `resolveFeatureFlags`, which applies a venue's stored choices and safe mode on top of each flag's default. Re-exported from `@qhe/core` |
+| `packages/net/src/index.ts` | Wire types: `HostFeatureFlagRow`, `HostFeatureFlagsPayload`, and the `hostFeatureFlags` server event |
+| `packages/net/src/client.ts` | Host senders `setFeatureFlag(id, on)` and `setFeatureSafeMode(on)`, both sent as `action` events, and the `onHostFeatureFlags` listener |
+| `apps/server/src/venue-feature-flags.ts` | Per-venue store: requested and active values, the save to `venue-feature-flags.json` (via `dataFile()`), the hand-boundary promotion, `isFeatureActive(venue, id)` and the `featureFlagView` the host sees |
+| `apps/server/src/game-ops.ts` | Glue only: loads the store in `prepareVenuePersistence` at boot, calls `noteFeatureFlagHandBoundary` from `emitDisplayVenueSnapshotNow` (requests become active when a hand starts after a moment with no table mid-hand), and broadcasts `hostFeatureFlags` to the venue's hosts |
+| `apps/server/src/handlers/show-actions.ts` | Handles `setFeatureFlag` and `setFeatureSafeMode`. Host only (`assertVenueHost`); an unknown flag id is refused |
+| `apps/host/src/HostFeatureFlagsPanel.tsx` | The Labs panel: one switch for safe mode, one per flag, with "Applies next hand" while a change waits |
+| `apps/host/src/App.tsx` | Subscribes to `hostFeatureFlags` and puts the panel in More > Labs |
+
+A new flag needs no wire or UI change: adding it to `FEATURE_FLAGS` makes it appear in the Labs panel.
+
 ## Status
 
 | Status | Meaning | Default |

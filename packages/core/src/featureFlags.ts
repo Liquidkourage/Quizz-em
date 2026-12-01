@@ -1,7 +1,7 @@
 /**
  * Feature flags. Each flag guards a new code path next to the legacy one it replaces.
  *
- * Lifecycle (see the root AGENTS.md "Feature flags" section):
+ * Lifecycle (see docs/feature-flags.md):
  *   new         off unless the host turns it on
  *   default-on  on unless the host turns it off; legacy code is still present
  *   retire      the owner has approved deleting the legacy path and then this entry

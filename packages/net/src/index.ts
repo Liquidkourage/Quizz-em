@@ -559,6 +559,21 @@ export type HostVenueRosterSeat = {
   canUndoBet?: boolean
 }
 
+/** One feature flag as the host sees it. `requested` waits for the next hand; `active` is what is running now. */
+export type HostFeatureFlagRow = {
+  id: string
+  description: string
+  status: 'new' | 'default-on' | 'retire'
+  requested: boolean
+  active: boolean
+}
+
+export type HostFeatureFlagsPayload = {
+  /** Safe mode forces every flag off so the legacy path runs everywhere. */
+  safeMode: { requested: boolean; active: boolean }
+  flags: HostFeatureFlagRow[]
+}
+
 export type HostVenueFloorBriefPayload = {
   actionRows: HostVenueActionRow[]
   /** Newest-first log of every player move across seated tables. */
@@ -743,6 +758,8 @@ export interface ServerToClientEvents {
   hostVenueFeltBeat: (payload: HostVenueFeltBeatPayload) => void
   /** Host cue: per-table action + bust / big-win ledger (updates with venue wall). */
   hostVenueFloorBrief: (payload: HostVenueFloorBriefPayload) => void
+  /** Host: feature flags and safe mode for this venue (changes apply at the next hand). */
+  hostFeatureFlags: (payload: HostFeatureFlagsPayload) => void
   /** Venue displays (DISPLAY:{venue}); host drives via displaySetLayout */
   displayLayout: (layout: DisplayLayoutPayload) => void
   /** Venue wall mosaic + current question / answer timer */

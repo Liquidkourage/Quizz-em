@@ -140,6 +140,13 @@ import {
   venueSeatingAnnouncementFromResult,
 } from './venue-condense'
 import {
+  featureFlagView,
+  loadVenueFeatureFlagsFromDisk,
+  noteFeatureFlagHandBoundary,
+  setFeatureFlagRequested,
+  setFeatureSafeModeRequested,
+} from './venue-feature-flags'
+import {
   alignVenueShuffleCounterAfterManualShuffle,
   getVenueHandsCompleted,
   getVenueShuffleEvery,
@@ -1954,6 +1961,21 @@ export function moveSeatedPlayer(
   return { ok: true, message: `Moved ${name} from table ${fromNum} to table ${toNum}.` }
 }
 
+export function emitHostFeatureFlags(venueCode: string): void {
+  io.to(hostVenueRoom(venueCode)).emit('hostFeatureFlags', featureFlagView(venueCode))
+}
+
+export function setFeatureFlagAndBroadcast(venueCode: string, id: string, on: boolean): boolean {
+  const ok = setFeatureFlagRequested(venueCode, id, on)
+  if (ok) emitHostFeatureFlags(venueCode)
+  return ok
+}
+
+export function setFeatureSafeModeAndBroadcast(venueCode: string, on: boolean): void {
+  setFeatureSafeModeRequested(venueCode, on)
+  emitHostFeatureFlags(venueCode)
+}
+
 export function setVenueShuffleEveryAndBroadcast(venueCode: string, every: unknown): number {
   const next = setVenueShuffleEvery(venueCode, every)
   emitDisplayVenueSnapshotNow(venueCode)
@@ -3553,6 +3575,11 @@ export function emitDisplayVenueSnapshotNow(vnRaw: string) {
   io.to(hostVenueRoom(vn)).emit('hostVenueGameplayHints', { livelyTableNums })
   const felts = buildHostVenueFeltBeatPayload(vn)
   io.to(hostVenueRoom(vn)).emit('hostVenueFeltBeat', felts)
+  noteFeatureFlagHandBoundary(
+    vn,
+    tiles.some((t) => t.seated > 0 && t.phase !== 'lobby' && t.phase !== 'inactive'),
+  )
+  emitHostFeatureFlags(vn)
   io.to(hostVenueRoom(vn)).emit(
     'hostVenueFloorBrief',
     buildHostVenueFloorBrief({
@@ -3855,6 +3882,8 @@ export const VENUE_SYNC_ACTION_TYPES = new Set<string>([
   'setVenueHold',
   'setVenueShuffleEvery',
   'setVenueSkipNextShuffle',
+  'setFeatureFlag',
+  'setFeatureSafeMode',
   'shuffleTablesNow',
 ])
 
@@ -3868,6 +3897,7 @@ export async function prepareVenuePersistence(): Promise<string> {
   initAnswerWindowEnvDefault()
   loadVenueAnswerWindowSettingsFromDisk()
   loadVenueBlindSettingsFromDisk()
+  loadVenueFeatureFlagsFromDisk()
   loadVenueShuffleSettingsFromDisk()
   console.log(
     '⏱️ Trivia answer guide countdown: default from ANSWER_WINDOW_SECONDS (see server); a full set of guesses or the guide closes the window, then the answer reveals in 5 seconds.',

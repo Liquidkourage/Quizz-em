@@ -23,7 +23,14 @@ export type FeatureFlagDef = {
 
 export type FeatureFlagValues = Record<string, boolean>
 
-export const FEATURE_FLAGS: readonly FeatureFlagDef[] = []
+export const FEATURE_FLAGS: readonly FeatureFlagDef[] = [
+  {
+    id: 're-deal',
+    description: 'Every 5 questions, draw one points-only player back in with 5 big blinds. Applies immediately.',
+    status: 'default-on',
+    since: '2026-12-01',
+  },
+]
 
 export function flagDefault(def: FeatureFlagDef): boolean {
   return def.status !== 'new'

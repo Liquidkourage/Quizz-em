@@ -845,7 +845,7 @@ export function setVenueHold(held: boolean, callback?: (ack: ServerAck) => void)
   if (callback) socket.once('ack', callback)
 }
 
-/** Ask for a flag change. It applies when the next hand starts. */
+/** Ask for a flag change. It applies when the next hand starts, except re-deal, which applies immediately. */
 export function setFeatureFlag(id: string, on: boolean, callback?: (ack: ServerAck) => void) {
   if (!socket) return
   socket.emit('action', { type: 'setFeatureFlag', payload: { id, on } })
@@ -856,6 +856,13 @@ export function setFeatureFlag(id: string, on: boolean, callback?: (ack: ServerA
 export function setFeatureSafeMode(on: boolean, callback?: (ack: ServerAck) => void) {
   if (!socket) return
   socket.emit('action', { type: 'setFeatureSafeMode', payload: { on } })
+  if (callback) socket.once('ack', callback)
+}
+
+/** Take the re-deal off the public screens. The draw result, if already seated, stays. */
+export function skipReDeal(callback?: (ack: ServerAck) => void) {
+  if (!socket) return
+  socket.emit('action', { type: 'skipReDeal' })
   if (callback) socket.once('ack', callback)
 }
 

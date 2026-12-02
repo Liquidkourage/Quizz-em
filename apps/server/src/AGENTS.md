@@ -26,7 +26,7 @@ JSON in the data dir). `venue-condense`, `venue-endgame`, `venue-hard-reset`, `v
 | Clients and views | `audience-view`, `display-roster`, `own-seat`, `player-public-scores`, `player-socket-registry`, `cards-viewer` |
 | Auth and network | `host-auth` (`HOST_SECRET`), `cors-origins` (`ALLOWED_ORIGINS`) |
 | Process | `graceful-shutdown`, `process-guards`, `health`, `data-dir` (`resolveDataDir`, `dataFile`) |
-| Show helpers | `late-entry`, `virtual-players`, `rehearsal-fast-forward` |
+| Show helpers | `late-entry`, `re-deal`, `virtual-players`, `rehearsal-fast-forward` |
 
 ## Rules
 

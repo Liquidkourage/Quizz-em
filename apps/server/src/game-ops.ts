@@ -141,11 +141,14 @@ import {
 } from './venue-condense'
 import {
   featureFlagView,
+  isFeatureRequestedNow,
   loadVenueFeatureFlagsFromDisk,
   noteFeatureFlagHandBoundary,
   setFeatureFlagRequested,
   setFeatureSafeModeRequested,
 } from './venue-feature-flags'
+import { clearReDeal, composeVenueReDeal, currentReDeal } from './re-deal'
+import { RE_DEAL_FLAG_ID, reDealShouldRun } from '@qhe/core'
 import {
   alignVenueShuffleCounterAfterManualShuffle,
   getVenueHandsCompleted,
@@ -212,6 +215,7 @@ import {
   hostLibraryBlindsPayload,
   publishedTableBlinds,
   loadVenueBlindSettingsFromDisk,
+  getVenueBlindSettings,
   noteShownVenueBlinds,
   recordVenueHandCompleted,
   setTableBlindsOverride,
@@ -1967,13 +1971,53 @@ export function emitHostFeatureFlags(venueCode: string): void {
 
 export function setFeatureFlagAndBroadcast(venueCode: string, id: string, on: boolean): boolean {
   const ok = setFeatureFlagRequested(venueCode, id, on)
+  if (ok && id === RE_DEAL_FLAG_ID && on !== true) dismissVenueReDeal(venueCode)
   if (ok) emitHostFeatureFlags(venueCode)
   return ok
 }
 
 export function setFeatureSafeModeAndBroadcast(venueCode: string, on: boolean): void {
   setFeatureSafeModeRequested(venueCode, on)
+  if (on) dismissVenueReDeal(venueCode)
   emitHostFeatureFlags(venueCode)
+}
+
+export function dismissVenueReDeal(venueCode: string): void {
+  clearReDeal(venueCode)
+  emitDisplayVenueSnapshotNow(venueCode)
+}
+
+/** After every 5th question, while Labs has re-deal on, draw one points-only player back in. */
+export function runVenueReDealIfDue(venueCode: string, questionNumber: number): void {
+  const vn = normalizeVenueCode(venueCode)
+  if (!isFeatureRequestedNow(vn, RE_DEAL_FLAG_ID) || !reDealShouldRun(questionNumber)) return
+  const tables: { tableNum: number; players: GameState['players'] }[] = []
+  for (const key of allVenueSessionKeys(vn)) {
+    const tableNum = tableNumFromSessionKey(vn, key)
+    const gs = rooms.get(key)
+    if (tableNum == null || !gs) continue
+    tables.push({ tableNum, players: gs.players })
+  }
+  const drawn = composeVenueReDeal({
+    venueCode: vn,
+    questionNumber,
+    bigBlind: getVenueBlindSettings(vn).bigBlind,
+    tables,
+    connected: (playerId) => !playerId.startsWith('vp:') && getSocketForPlayer(playerId) != null,
+  })
+  for (const table of drawn.tables) {
+    const key = tableSessionKey(vn, String(table.tableNum))
+    const gs = rooms.get(key)
+    if (!gs) continue
+    rooms.set(key, { ...gs, players: table.players })
+  }
+  if (drawn.show.winnerPlayerId && drawn.show.winnerSeat) {
+    moveHumanToTableSession(
+      drawn.show.winnerPlayerId,
+      tableSessionKey(vn, String(drawn.show.winnerSeat.tableNum)),
+      String(drawn.show.winnerSeat.tableNum),
+    )
+  }
 }
 
 export function setVenueShuffleEveryAndBroadcast(venueCode: string, every: unknown): number {
@@ -3557,6 +3601,7 @@ export function emitDisplayVenueSnapshotNow(vnRaw: string) {
     venueHeld: isVenueHeld(vn),
     venueShuffleHeld: isVenueShuffleHeld(vn),
     venueHandsCompleted: getVenueHandsCompleted(vn),
+    reDeal: currentReDeal(vn),
     ...venueWallLastHandFields(lastHandDisplay),
     blindChange: noteShownVenueBlinds(
       vn,
@@ -3884,6 +3929,7 @@ export const VENUE_SYNC_ACTION_TYPES = new Set<string>([
   'setVenueSkipNextShuffle',
   'setFeatureFlag',
   'setFeatureSafeMode',
+  'skipReDeal',
   'shuffleTablesNow',
 ])
 

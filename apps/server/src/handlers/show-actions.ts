@@ -478,11 +478,12 @@ export async function handleShowAction(
           const levelMsg = g.recordVenueHandCompleted(vnEnd)
           g.syncVenueBlindsToAllSessions(vnEnd)
           await g.emitHostLibrary(vnEnd)
-          g.recordVenueShuffleHandCompleted(vnEnd)
+          const shuffleTick = g.recordVenueShuffleHandCompleted(vnEnd)
           const condenseResult = g.runVenueCondenseAfterRound(vnEnd, gameState.hostId, false, {
             skipWall: true,
           })
           g.attachVenueLastHandSeating(vnEnd, g.venueSeatingAnnouncementFromResult(condenseResult))
+          g.runVenueReDealIfDue(vnEnd, shuffleTick.handsCompletedAtVenue)
           g.emitDisplayVenueSnapshotNow(vnEnd)
           for (const msg of condenseResult.hostToasts) socket.emit('toast', msg)
           if (levelMsg) socket.emit('toast', levelMsg)
@@ -835,6 +836,13 @@ export async function handleShowAction(
             ok: true,
             message: on ? 'Safe mode on. Every flag turns off when the next hand starts.' : 'Safe mode off. Flags return at the next hand.',
           })
+          break
+        }
+
+        case 'skipReDeal': {
+          if (!g.assertVenueHost(socket, gameState)) break
+          g.dismissVenueReDeal(gameState.code)
+          socket.emit('ack', { ok: true, message: 'The re-deal left the screens.' })
           break
         }
 

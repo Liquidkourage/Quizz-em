@@ -30,6 +30,8 @@ import { hostPinnedAudienceView, hostWantsJoinWall, questionCoversTheFloor, reso
 import { PublicQuestionScreen } from './PublicQuestionScreen.tsx'
 import VenueBustAnnouncement from './VenueBustAnnouncement.tsx'
 import VenueBlindChange, { blindChangeFromPayload, questionYieldsToBlinds } from './VenueBlindChange.tsx'
+import { ReDealScreen, reDealFromPayload, reDealPreview, useNow } from './ReDealScreen.tsx'
+import type { ReDealPhase } from '@qhe/core'
 import VenueSeatingAnnouncement from './VenueSeatingAnnouncement.tsx'
 import { useVenueBustAnnouncement } from './useVenueBustAnnouncement'
 import { venueWallScoreLists } from './venueLeaderboard'
@@ -364,6 +366,7 @@ export default function DisplayRouter({
             : null,
         lastHandSeating: normalizeLastHandSeating(p.lastHandSeating),
         blindChange: blindChangeFromPayload(p.blindChange),
+        reDeal: reDealFromPayload(p.reDeal),
       }
       setVenueWall(next)
     })
@@ -413,6 +416,15 @@ export default function DisplayRouter({
 
   const showConnBadge = connectionStatus !== 'connected'
   const blindAt = venueWall?.blindChange?.atMs ?? null
+  const reDealPreviewPhase = import.meta.env.DEV && typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('reDeal')
+    : null
+  const reDealClock = useNow(venueWall?.reDeal != null || reDealPreviewPhase != null)
+  const reDealView = reDealPreviewPhase
+    ? { draw: reDealPreview(reDealPreviewPhase === 'empty' ? 'empty' : 'winner'), frozen: reDealPreviewPhase as ReDealPhase }
+    : venueWall?.reDeal
+      ? { draw: venueWall.reDeal, frozen: null }
+      : null
   const [blindFinishedAt, setBlindFinishedAt] = useState<number | null>(null)
   const finishBlinds = useCallback((atMs: number) => setBlindFinishedAt(atMs), [])
   const showQuestionNow = showQuestionScreen && !questionYieldsToBlinds(showQuestionScreen, blindAt, blindFinishedAt)
@@ -578,6 +590,9 @@ export default function DisplayRouter({
       <div className="fixed inset-0 z-[220] bg-[#050806]">
         <VenueEightTablesPreview wall={mosaicPreviewWall} skipMountIntro />
       </div>
+    ) : null}
+    {reDealView ? (
+      <ReDealScreen draw={reDealView.draw} nowMs={reDealClock} frozenPhase={reDealView.frozen} />
     ) : null}
     </>
   )

@@ -19,6 +19,7 @@ Types (`GameState`, `PlayerState`, `RoundState`, `SidePot`); table planning (`pl
 | `balancedSeats`, `venueCondense`, `venueConstants`, `venuePace` | Seating balance, table condensing, venue limits and pacing |
 | `blindCall`, `streetPlan`, `holeDeal` | Blind schedule, street plan, hole-card dealing |
 | `ghostHost` | Points-only "ghost" players who follow a chip-holding host (`assignGhostHosts`, `pickLateEntryHost`, `seatGhostsBesideHosts`) |
+| `reDeal` | Weighted re-deal after every 5th question (`planReDeal`, `seatReentry`) |
 | `scoresWatch`, `publicSeatNames` | Leaderboard watch, public seat naming |
 | `mosaicPreviewCount`, `playerPhasePreview`, `displayPreviewFixture` | Preview and fixture data for display and host previews |
 | `starterQuestionSet` | Built-in sample questions (re-exported as `SAMPLE_QUESTIONS`) |

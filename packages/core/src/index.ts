@@ -2448,3 +2448,22 @@ export {
   type FeatureFlagStatus,
   type FeatureFlagValues,
 } from './featureFlags'
+export {
+  RE_DEAL_EVERY_QUESTIONS,
+  RE_DEAL_FLAG_ID,
+  RE_DEAL_STACK_BB,
+  planReDeal,
+  reDealEntries,
+  reDealHighlightIndex,
+  reDealPhaseAt,
+  reDealRosterPage,
+  reDealShouldRun,
+  reDealShowMs,
+  seatReentry,
+  type ReDealCandidate,
+  type ReDealPhase,
+  type ReDealPlan,
+  type ReDealPlayer,
+  type ReDealSeat,
+  type ReDealShow,
+} from './reDeal'

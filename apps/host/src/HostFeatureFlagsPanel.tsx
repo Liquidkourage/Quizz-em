@@ -8,10 +8,12 @@ export function HostFeatureFlagsPanel({
   payload,
   onFlag,
   onSafeMode,
+  onSkipDraw,
 }: {
   payload: HostFeatureFlagsPayload | null
   onFlag: (id: string, on: boolean) => void
   onSafeMode: (on: boolean) => void
+  onSkipDraw?: () => void
 }) {
   if (!payload) return <p className="text-sm text-white/60">Waiting for the server.</p>
   const { safeMode, flags } = payload
@@ -52,7 +54,7 @@ export function HostFeatureFlagsPanel({
                 <p className="text-base font-medium text-white">{f.description}</p>
                 <p className="text-sm text-white/50">
                   {f.id}
-                  {f.requested !== f.active ? ' · Applies next hand' : ''}
+                  {f.id === 're-deal' ? ' · Applies now' : f.requested !== f.active ? ' · Applies next hand' : ''}
                 </p>
               </div>
               <button
@@ -69,6 +71,15 @@ export function HostFeatureFlagsPanel({
           ))}
         </ul>
       )}
+      {onSkipDraw ? (
+        <button
+          type="button"
+          className="min-h-10 rounded-lg border border-white/25 px-3 text-base font-semibold text-white hover:bg-white/10"
+          onClick={onSkipDraw}
+        >
+          Dismiss the re-deal
+        </button>
+      ) : null}
     </div>
   )
 }

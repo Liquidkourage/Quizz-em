@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { FEATURE_FLAGS, resolveFeatureFlags, type FeatureFlagDef, type FeatureFlagValues } from '@qhe/core'
+import { FEATURE_FLAGS, flagDefault, resolveFeatureFlags, type FeatureFlagDef, type FeatureFlagValues } from '@qhe/core'
 import { dataFile } from './data-dir'
 
 /**
@@ -121,6 +121,19 @@ export function setFeatureSafeModeRequested(
 ): void {
   venueFlags(normalizeVenueKey(venueCode), defs).requestedSafeMode = on === true
   persistToDisk()
+}
+
+/** The host's latest request, including safe mode, without waiting for the next hand. */
+export function isFeatureRequestedNow(
+  venueCode: string,
+  id: string,
+  defs: readonly FeatureFlagDef[] = FEATURE_FLAGS,
+): boolean {
+  const def = defs.find((row) => row.id === id)
+  if (!def) return false
+  const v = venueFlags(normalizeVenueKey(venueCode), defs)
+  if (v.requestedSafeMode) return false
+  return v.requested[id] ?? flagDefault(def)
 }
 
 /** Make the requested values the active ones. Called when a hand starts. */

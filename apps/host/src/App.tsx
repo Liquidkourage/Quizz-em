@@ -13,6 +13,7 @@ import {
   onHostFeatureFlags,
   setFeatureFlag,
   setFeatureSafeMode,
+  skipReDeal,
   useSocket,
   onSocketConnectionStatus,
   getSocketConnectionStatus,
@@ -1038,6 +1039,7 @@ function HostApp() {
                     payload={featureFlags}
                     onFlag={(id, on) => setFeatureFlag(id, on)}
                     onSafeMode={(on) => setFeatureSafeMode(on)}
+                    onSkipDraw={() => skipReDeal()}
                   />
                 </HostCollapsible>
 

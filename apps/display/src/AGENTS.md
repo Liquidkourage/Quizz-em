@@ -14,6 +14,7 @@ full-viewport rules in [../AGENTS.md](../AGENTS.md) apply to everything here.
 | `AudienceWelcomeWall`, `EventOverviewWall`, `howToPlayTutorial`, `eventOverviewTutorial` | Welcome and tutorial content (welcome frozen) |
 | `use*.ts` | Hooks over server state and clock |
 | `publicDisplayCanon.ts` | 1920x1080 canvas constants and scaling |
+| `ReDealScreen.tsx` | Full-screen re-deal after every 5th question |
 | `serverClock.ts` | Copy shared with host and player |
 | `assets/` | Images imported by components. Asset-only; described here |
 

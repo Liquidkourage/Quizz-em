@@ -11,6 +11,8 @@ without a deploy. Flags are temporary: each one is removed, with its legacy code
   the data directory). The host changes it from **More > Labs (new features and safe mode)**.
 - A change is **requested** first and becomes **active** when the next hand starts (or after a server restart), so a
   hand never changes behavior halfway through. The Labs panel shows "Applies next hand" while a change is waiting.
+  The re-deal flag is the exception: the server reads the request immediately, and turning it off clears a draw that
+  is already on the TVs.
 - **Safe mode** turns every flag off at the next hand, so the original path runs everywhere. Turning it off returns the
   flags to what was requested.
 - Server code asks `isFeatureActive(venue, 'flag-id')`. The web apps read the `active` value from the

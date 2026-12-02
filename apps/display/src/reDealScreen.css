@@ -1,0 +1,217 @@
+.redeal {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 4.5vh 4vw 4vh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 78% 58% at 50% 38%, rgba(146, 96, 24, 0.38), transparent 64%),
+    radial-gradient(ellipse 40% 30% at 50% 100%, rgba(20, 80, 70, 0.28), transparent 70%),
+    #050806;
+  color: #f6f1e6;
+  font-family: Rajdhani, system-ui, sans-serif;
+  text-align: center;
+}
+
+.redeal-kicker {
+  margin: 0;
+  font-family: Montserrat, system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #f6e27a;
+  font-size: clamp(1.05rem, 2.1vw, 1.7rem);
+}
+
+.redeal-title {
+  margin: 0.15em 0 0;
+  max-width: 16em;
+  font-size: clamp(2.8rem, 6.4vw, 5.8rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+
+.redeal-title--small {
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+}
+
+.redeal-title--return {
+  font-size: clamp(2.4rem, 4.8vw, 4.2rem);
+  max-width: 18em;
+}
+
+.redeal-sub {
+  max-width: 22em;
+  margin: 0.35em 0 0;
+  font-size: clamp(1.25rem, 2.15vw, 1.85rem);
+  line-height: 1.25;
+  color: #f3e6c4;
+}
+
+.redeal-after,
+.redeal-page {
+  margin: 0.6em 0 0;
+  font-size: clamp(1rem, 1.6vw, 1.35rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d7c48a;
+}
+
+.redeal-empty {
+  margin: 0.8em 0 0;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+}
+
+.redeal-body {
+  display: flex;
+  width: min(1680px, 100%);
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.redeal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 18px;
+  width: 100%;
+  margin-top: 18px;
+}
+
+.redeal-card {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid rgba(243, 212, 138, 0.32);
+  border-radius: 16px;
+  background: rgba(8, 10, 14, 0.82);
+  padding: 16px 16px;
+  text-align: left;
+}
+
+.redeal-card.is-hot {
+  border-color: #f6e27a;
+  box-shadow: 0 0 0 2px rgba(246, 226, 122, 0.55);
+  transform: translateY(-6px);
+}
+
+.redeal-card.is-winner {
+  background: linear-gradient(180deg, rgba(92, 58, 14, 0.96), rgba(18, 12, 8, 0.96));
+}
+
+.redeal-initials {
+  flex: 0 0 auto;
+  width: 4.4rem;
+  height: 4.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(246, 226, 122, 0.14);
+  color: #f6e27a;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.redeal-name {
+  font-size: clamp(1.55rem, 2.2vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.redeal-meta {
+  margin-top: 4px;
+  color: #e7d7a4;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.15rem, 1.7vw, 1.45rem);
+}
+
+.redeal-bar {
+  height: 7px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.redeal-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8a6a2a, #f6e27a);
+}
+
+.redeal-drum {
+  display: flex;
+  width: min(920px, 94%);
+  min-height: 5.4em;
+  margin-top: 8px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(246, 226, 122, 0.75);
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 45%, rgba(246, 226, 122, 0.2), rgba(8, 10, 14, 0.15) 70%);
+  font-size: clamp(3.2rem, 6.4vw, 5.6rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.redeal-initials--hero {
+  width: 7.5rem;
+  height: 7.5rem;
+  margin-bottom: 8px;
+  font-size: 2.4rem;
+  background: rgba(246, 226, 122, 0.22);
+  box-shadow: 0 0 0 6px rgba(246, 226, 122, 0.12);
+}
+.redeal-winner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.redeal-winner-name {
+  font-size: clamp(4.6rem, 10vw, 9rem);
+  font-weight: 700;
+  line-height: 0.9;
+  color: #f6e27a;
+  text-shadow: 0 0 40px rgba(246, 226, 122, 0.28);
+}
+
+.redeal-prize {
+  margin-top: 12px;
+  font-family: Bungee, system-ui, sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  letter-spacing: 0.04em;
+  color: #fff6d0;
+}
+
+.redeal-where {
+  margin-top: 10px;
+  font-size: clamp(1.4rem, 2.5vw, 2.1rem);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .redeal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .redeal-card.is-hot {
+    transform: none;
+  }
+}

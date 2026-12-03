@@ -516,6 +516,35 @@
   gap: clamp(0.85rem, 2.8vh, 1.15rem);
 }
 
+.lk-account-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lk-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lk-account-note {
+  margin: 0;
+  color: rgb(255 255 255 / 0.86);
+  font-size: 1rem;
+}
+
+.lk-account-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 14px;
+  border: 1px solid rgb(250 204 21 / 0.45);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.72);
+  color: #fff;
+  font: inherit;
+}
+
 .player-join-actions {
   display: flex;
   flex-direction: column;

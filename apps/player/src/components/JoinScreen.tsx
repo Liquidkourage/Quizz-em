@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { QuizzEmWordmark } from '@qhe/ui'
-import { sanitizeLastInitialInput } from '../playerJoinName'
+import { parsePlayerDisplayName, sanitizeLastInitialInput } from '../playerJoinName'
+import { shouldPrefillJoinName } from '../lkAccount'
+import LkAccountBar from './LkAccountBar'
 import { shouldSeatFromJoinAttempt } from '../playerJoinSubmit'
 import type { PlayerJoinBootstrap } from '../playerUrlParams'
 import {
@@ -104,6 +106,17 @@ export default function JoinScreen({
             ) : null}
 
             <form className="player-join-form" onSubmit={handleSubmit}>
+              <LkAccountBar
+                canPrefill={shouldPrefillJoinName(prefs)}
+                onApplyName={(displayName) => {
+                  const parsed = parsePlayerDisplayName(displayName)
+                  if (!parsed.firstName) return
+                  patch({
+                    firstName: parsed.firstName,
+                    lastInitial: parsed.lastInitial || prefs.lastInitial,
+                  })
+                }}
+              />
               <div className="player-join-fields">
                 <div className="player-join-name-row">
                   <div className="player-join-field">

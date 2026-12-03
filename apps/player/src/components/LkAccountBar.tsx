@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import {
   accountsBaseUrl,
   fetchAccount,
+  changeAccountPassword,
   loginAccount,
   logoutAccount,
   registerAccount,
+  requestPasswordReset,
   type LkUser,
 } from '../lkAccount'
 
@@ -20,7 +22,10 @@ export default function LkAccountBar(props: Props) {
 
 function LkAccountBarLive({ canPrefill, onApplyName }: Props) {
   const [user, setUser] = useState<LkUser | null>(null)
-  const [mode, setMode] = useState<'closed' | 'login' | 'signup'>('closed')
+  const [mode, setMode] = useState<'closed' | 'login' | 'signup' | 'forgot' | 'password'>('closed')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [notice, setNotice] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
@@ -47,12 +52,45 @@ function LkAccountBarLive({ canPrefill, onApplyName }: Props) {
   }, [user, canPrefill])
 
   async function submit() {
+    setError('')
+    setNotice('')
+    if (mode === 'forgot') {
+      if (!email.trim()) {
+        setError('Enter your email')
+        return
+      }
+      setBusy(true)
+      try {
+        setNotice(await requestPasswordReset(email.trim()))
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not send the reset email')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+    if (mode === 'password') {
+      if (!currentPassword || newPassword.length < 8) {
+        setError('Enter your current password and a new password of at least 8 characters')
+        return
+      }
+      setBusy(true)
+      try {
+        setNotice(await changeAccountPassword(currentPassword, newPassword))
+        setCurrentPassword('')
+        setNewPassword('')
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not change the password')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     if (!email.trim() || !password || (mode === 'signup' && !name.trim())) {
       setError(mode === 'signup' ? 'Enter your email, password, and name' : 'Enter your email and password')
       return
     }
     setBusy(true)
-    setError('')
     try {
       const next =
         mode === 'signup'
@@ -68,13 +106,16 @@ function LkAccountBarLive({ canPrefill, onApplyName }: Props) {
     }
   }
 
-  if (user) {
+  if (user && mode !== 'password') {
     return (
       <div className="lk-account-bar">
         <p className="lk-account-note">Signed in as {user.displayName}</p>
         <div className="lk-account-actions">
           <button type="button" className="lk-account-btn" onClick={() => onApplyName(user.displayName)}>
             Use this name
+          </button>
+          <button type="button" className="lk-account-btn" onClick={() => { setError(''); setNotice(''); setMode('password') }}>
+            Change password
           </button>
           <button
             type="button"
@@ -110,17 +151,46 @@ function LkAccountBarLive({ canPrefill, onApplyName }: Props) {
         void submit()
       }}
     >
-      <label className="player-join-label" htmlFor="lk-email">
-        Email
-        <input
-          id="lk-email"
-          className="player-join-input"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </label>
+      {mode !== 'password' ? (
+        <label className="player-join-label" htmlFor="lk-email">
+          Email
+          <input
+            id="lk-email"
+            className="player-join-input"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </label>
+      ) : null}
+      {mode === 'password' ? (
+        <>
+          <label className="player-join-label" htmlFor="lk-current-password">
+            Current password
+            <input
+              id="lk-current-password"
+              className="player-join-input"
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+            />
+          </label>
+          <label className="player-join-label" htmlFor="lk-new-password">
+            New password
+            <input
+              id="lk-new-password"
+              className="player-join-input"
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+            />
+          </label>
+        </>
+      ) : null}
+      {mode === 'login' || mode === 'signup' ? (
       <label className="player-join-label" htmlFor="lk-password">
         Password
         <input
@@ -132,6 +202,7 @@ function LkAccountBarLive({ canPrefill, onApplyName }: Props) {
           onChange={(event) => setPassword(event.target.value)}
         />
       </label>
+      ) : null}
       {mode === 'signup' ? (
         <label className="player-join-label" htmlFor="lk-name">
           Name
@@ -146,21 +217,30 @@ function LkAccountBarLive({ canPrefill, onApplyName }: Props) {
         </label>
       ) : null}
       {error ? <p className="player-join-error">{error}</p> : null}
+      {notice ? <p className="lk-account-note">{notice}</p> : null}
       <div className="lk-account-actions">
         <button type="button" className="lk-account-btn" disabled={busy} onClick={() => void submit()}>
-          {mode === 'signup' ? 'Create account' : 'Sign in'}
+          {mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Email reset link' : mode === 'password' ? 'Update password' : 'Sign in'}
         </button>
-        <button
-          type="button"
-          className="lk-account-btn"
-          onClick={() => {
-            setError('')
-            setMode(mode === 'signup' ? 'login' : 'signup')
-          }}
-        >
-          {mode === 'signup' ? 'Have an account?' : 'Create account'}
-        </button>
-        <button type="button" className="lk-account-btn" onClick={() => setMode('closed')}>
+        {mode === 'login' ? (
+          <button type="button" className="lk-account-btn" onClick={() => { setError(''); setNotice(''); setMode('forgot') }}>
+            Forgot password?
+          </button>
+        ) : null}
+        {mode === 'login' || mode === 'signup' ? (
+          <button
+            type="button"
+            className="lk-account-btn"
+            onClick={() => {
+              setError('')
+              setNotice('')
+              setMode(mode === 'signup' ? 'login' : 'signup')
+            }}
+          >
+            {mode === 'signup' ? 'Have an account?' : 'Create account'}
+          </button>
+        ) : null}
+        <button type="button" className="lk-account-btn" onClick={() => { setError(''); setNotice(''); setMode(user ? 'closed' : 'login') }}>
           Cancel
         </button>
       </div>

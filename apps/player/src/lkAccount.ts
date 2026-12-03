@@ -56,6 +56,34 @@ export function registerAccount(email: string, password: string, displayName: st
   })
 }
 
+export async function requestPasswordReset(email: string): Promise<string> {
+  const url = accountsBaseUrl()
+  if (!url) throw new Error('Password reset email is not available right now.')
+  const response = await fetch(`${url}/v1/password/forgot`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  })
+  const body = (await response.json().catch(() => ({}))) as { message?: string }
+  if (!response.ok) throw new Error(body.message || 'Could not send the reset email.')
+  return body.message || 'If that email has an account, we sent a reset link.'
+}
+
+export async function changeAccountPassword(currentPassword: string, newPassword: string): Promise<string> {
+  const url = accountsBaseUrl()
+  if (!url) throw new Error('Sign in required')
+  const response = await fetch(`${url}/v1/password/change`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  })
+  const body = (await response.json().catch(() => ({}))) as { message?: string }
+  if (!response.ok) throw new Error(body.message || 'Could not change the password.')
+  return body.message || 'Password updated.'
+}
+
 export async function logoutAccount(): Promise<void> {
   if (!accountsBaseUrl()) return
   try {

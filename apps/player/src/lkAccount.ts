@@ -84,6 +84,10 @@ export async function changeAccountPassword(currentPassword: string, newPassword
   return body.message || 'Password updated.'
 }
 
+export function updateDisplayName(displayName: string): Promise<LkUser | null> {
+  return request('/v1/me', { method: 'PATCH', body: JSON.stringify({ displayName }) })
+}
+
 export async function logoutAccount(): Promise<void> {
   if (!accountsBaseUrl()) return
   try {

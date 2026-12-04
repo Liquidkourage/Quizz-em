@@ -3,6 +3,7 @@ import {
   accountsBaseUrl,
   fetchAccount,
   changeAccountPassword,
+  updateDisplayName,
   loginAccount,
   logoutAccount,
   registerAccount,
@@ -29,6 +30,7 @@ function LkAccountBarLive({ canPrefill, onApplyName }: Props) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
+  const [accountName, setAccountName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const applied = useRef(false)
@@ -46,6 +48,7 @@ function LkAccountBarLive({ canPrefill, onApplyName }: Props) {
   }, [])
 
   useEffect(() => {
+    if (user) setAccountName(user.displayName)
     if (!user || applied.current || !canPrefill) return
     applied.current = true
     applyRef.current(user.displayName)
@@ -106,11 +109,57 @@ function LkAccountBarLive({ canPrefill, onApplyName }: Props) {
     }
   }
 
+  async function saveName() {
+    const next = accountName.trim()
+    if (!next) {
+      setError('Enter a name')
+      return
+    }
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const saved = await updateDisplayName(next)
+      if (saved) {
+        setUser(saved)
+        setAccountName(saved.displayName)
+        setNotice('Name saved for every game.')
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the name')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (user && mode !== 'password') {
     return (
       <div className="lk-account-bar">
-        <p className="lk-account-note">Signed in as {user.displayName}</p>
+        <label className="player-join-label" htmlFor="lk-account-name">
+          Your name
+          <input
+            id="lk-account-name"
+            className="player-join-input"
+            type="text"
+            maxLength={80}
+            autoComplete="nickname"
+            value={accountName}
+            onChange={(event) => setAccountName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              event.stopPropagation()
+              void saveName()
+            }}
+          />
+        </label>
+        <p className="lk-account-note">This fills an empty join box. It does not change a name already in the game.</p>
+        {notice ? <p className="lk-account-note">{notice}</p> : null}
+        {error ? <p className="player-join-error">{error}</p> : null}
         <div className="lk-account-actions">
+          <button type="button" className="lk-account-btn" disabled={busy} onClick={() => void saveName()}>
+            Save name
+          </button>
           <button type="button" className="lk-account-btn" onClick={() => onApplyName(user.displayName)}>
             Use this name
           </button>
